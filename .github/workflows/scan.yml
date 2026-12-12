@@ -1,0 +1,37 @@
+name: Pro scan
+on:
+  schedule:
+    - cron: "23 */3 * * *"      # every 3 hours (UTC), off the full hour
+  workflow_dispatch: {}          # admin > Xu hướng Pro > "Quét ngay trên cloud"
+env:
+  TZ: Asia/Ho_Chi_Minh          # lastScan times match the admin PC (Vietnam time)
+permissions:
+  contents: write
+concurrency:
+  group: proscan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the previous data (data branch)
+        run: |
+          mkdir -p data
+          if git fetch -q origin data; then
+            git show origin/data:pro_matches.json.gz | gunzip > data/pro_matches.json
+          fi
+      - name: Scan
+        run: python3 run_scan.py
+      - name: Save to the data branch (one commit, overwritten every run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "proscan-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "scan $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
