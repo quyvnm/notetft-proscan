@@ -9,7 +9,9 @@ every scan: 1 request for the whole top 1000). Players whose leaderboard game co
 last scan are skipped without a request.
 
 Source: the same tactics.tools JSON API the website's tools/fetch_tactics.py uses (logic copied, not imported: the
-studio never imports site code). 1 request per player = that player's 50 latest matches of the current set.
+studio never imports site code). 1 request per player = that player's 50 latest matches of the current set; FULL (200 = a whole set) the first time a
+player is scanned, or when the leaderboard says they played >= 45 games since (Nate 2026-12-14: the first scans only
+ever saw 50, so 'toi se tro lai' had 101 of 185 games).
 Politeness: >= 5 s between requests, each player at most once per 10 min, 403/429/5xx -> stop the whole scan.
 
 Filters (each skipped match is counted in the scan log):
@@ -43,6 +45,8 @@ RANKED = 1100
 MIN_GAP = 5
 PER_PLAYER_COOLDOWN = 600
 AUTO_EVERY_H = 12
+FULL = 200       # matches per request on a backfill (a set is < 200 ranked games for nearly everyone)
+GAP_FULL = 45    # leaderboard games since the last scan that could overflow the normal 50
 PLAYER_RE = re.compile(r"^https?://(?:www\.)?tactics\.tools/player/([a-z0-9]+)/([^/?#]+)/([^/?#]+)/?(?:[?#].*)?$", re.I)
 PLATFORM = {"vn": "vn2", "na": "na1", "euw": "euw1", "eune": "eun1", "kr": "kr", "jp": "jp1", "br": "br1", "lan": "la1",
             "las": "la2", "oce": "oc1", "tr": "tr1", "ru": "ru", "sg": "sg2", "tw": "tw2", "th": "th2", "ph": "ph2", "me": "me1",
@@ -60,7 +64,10 @@ DEFAULT_RULES = {"match_pct": 60, "spam_pros": 3, "spam_games": 10, "spam_days":
                  # 🎯 Radar spam (Nate 2026-12-12): one player, one comp, >= games in the CURRENT patch (more convincing
                  # than a day window: "JURI 13 trận Jhin ở bản 19.1"), top 4 % OR top 1 %
                  "radar_games": 10, "radar_top4": 80, "radar_top1": 30,
-                 "art_games": 15, "art_pros": 10, "art_lift": 10}
+                 "art_games": 15, "art_pros": 10, "art_lift": 10,
+                 # 🔰 Radar ấn (Nate 2026-12-13): same test as the artifact radar, for emblems
+                 "emb_games": 15, "emb_pros": 10, "emb_lift": 10,
+                 "stack_games": 10, "stack_pros": 5}
 LEAGUE_VI = {"CHALLENGER": "Thách Đấu", "GRANDMASTER": "Đại Cao Thủ", "MASTER": "Cao Thủ", "DIAMOND": "Kim Cương",
              "EMERALD": "Lục Bảo", "PLATINUM": "Bạch Kim", "GOLD": "Vàng", "SILVER": "Bạc", "BRONZE": "Đồng", "IRON": "Sắt"}
 FORM_MIN = 7     # 'Phong độ pro' reel scene: >= 7 games of one comp counts as spam (Nate 2026-12-12)
@@ -279,7 +286,7 @@ def _save_state(s):
     STATE.write_text(json.dumps(s, indent=1), encoding="utf-8")
 
 
-def fetch(p):
+def fetch(p, n=50):
     st = _state()
     now = time.time()
     last = st.get("players", {}).get(p["key"], 0)
@@ -294,7 +301,7 @@ def fetch(p):
     _save_state(st)
     sid = 100 if content.season() == 10 else content.season() * 10
     url = (f"https://ap.tft.tools/player/stats2/{PLATFORM[p['region']]}/{urllib.parse.quote(p['name'])}/"
-           f"{urllib.parse.quote(p['tag'])}/{sid}/50")
+           f"{urllib.parse.quote(p['tag'])}/{sid}/{n}")
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
                                                "Origin": "https://tactics.tools", "Referer": "https://tactics.tools/"})
     try:
@@ -409,11 +416,15 @@ def scan_all(log=print, should_stop=lambda: False, top=True):
         label = f"{p['name']}#{p['tag']} ({p['region'].upper()})"
         # the leaderboard's game count did not move since this player's last scan -> no new ranked match, no request
         games, known = link.get("games"), ((db.get("players") or {}).get(p["key"]) or {}).get("lbGames")
-        if games is not None and games == known:
+        done = ((db.get("players") or {}).get(p["key"]) or {}).get("full")
+        if games is not None and games == known and done:    # never backfilled yet -> one full request anyway
             same += 1
             continue
+        full = not done or (
+            games is not None and known is not None and games - known >= GAP_FULL)
         try:
-            st = scan_player(db, p, fetch(p))
+            st = scan_player(db, p, fetch(p, FULL if full else 50))
+            db["players"][p["key"]]["full"] = True
             if games is not None:
                 db["players"][p["key"]]["lbGames"] = games
             save_db(db)
@@ -778,21 +789,37 @@ def radar(region=""):
 ART_GROUP = "Tạo tác (Ornn)"
 
 
-def _art_boards(region=""):
-    """{(artifact item key, unit key): [(match, pk, board)]} for the newest patch + {unit key: [(placement, has_artifact)]}."""
+EMB_GROUP = "Ấn"
+
+# 🎩 Mũ & Kiếm (Nate 2026-12-13): Rabadon + Deathblade, normal and radiant counted as one (a prismatic augment makes
+# them stack); per-match augments are not in the data, so this only shows who holds them and how they place
+STACK_GROUP = "Mũ & Kiếm"
+STACK = {"DA_RabadonsDeathcap": "DA_RabadonsDeathcap", "DA_RabadonsDeathcap_Radiant": "DA_RabadonsDeathcap",
+         "DA_Deathblade": "DA_Deathblade", "DA_DeathbladeRadiant": "DA_Deathblade"}
+
+
+def _emb_name(it):
+    """'Ấn <tộc hệ VN>' via content.items_vi (TFT_Emblem_CHANGEME is Riot's key for the Prodigy emblem)."""
+    return (content.items_vi([it["id"]]) or [it["name"]])[0]
+
+
+def _art_boards(region="", group=ART_GROUP):
+    """{(item key, unit key): [(match, pk, board)]} for the newest patch + {unit key: [(placement, has_item)]}
+    for the items of one group (Ornn artifacts or emblems)."""
     db = load_db()
-    art = {i["key"] for i in content.data()["items"] if i.get("group") == ART_GROUP}
+    canon = (STACK if group == STACK_GROUP else
+             {i["key"]: i["key"] for i in content.data()["items"] if i.get("group") == group})
     pairs, per_unit = defaultdict(list), defaultdict(list)
     for m, pk, b in select(db, "patch", region):
         for u in b["units"]:
-            mine = [k for k in u["items"] if k in art]
+            mine = [canon[k] for k in u["items"] if k in canon]
             per_unit[u["key"]].append((b["placement"] or 8, bool(mine)))
             for k in set(mine):
                 pairs[(k, u["key"])].append((m, pk, b))
     return db, pairs, per_unit
 
 
-def _art_row(db, ak, uk, mb, per_unit, key_of):
+def _art_row(db, ak, uk, mb, per_unit, key_of, group=ART_GROUP):
     import artifact_desc
     IK = {i["key"]: i for i in content.data()["items"]}
     it, u = IK.get(ak), unit_of(uk)
@@ -810,17 +837,23 @@ def _art_row(db, ak, uk, mb, per_unit, key_of):
     has = lambda k: not k.startswith("c:") or any(str(e["id"]) == str(u["id"]) for e in (C.get(int(k[2:])) or {}).get("board", []))
     key = next((k for k, _ in comps.most_common() if has(k)), comps.most_common(1)[0][0])
     friends = Counter(k for _, _, b in mb for x in b["units"] if x["key"] == uk for k in x["items"]
-                      if k in IK and k != ak and "Component" not in k and IK[k].get("group") != ART_GROUP)
+                      if k in IK and k != ak and "Component" not in k and IK[k].get("group") != group and k not in STACK)
     lps = [b["lpDiff"] for _, _, b in mb if b.get("lpDiff") is not None]
-    d = artifact_desc.load().get(it["id"], {})
-    return {"item": it["id"], "itemKey": ak, "name": d.get("name") or it.get("vn") or it["name"], "img": it.get("img"),
-            "desc": d.get("desc", ""), "unit": u["id"], "unitName": u["name"], "n": n, "pros": len({pk for _, pk, _ in mb}),
+    d = artifact_desc.load().get(it["id"], {}) if group == ART_GROUP else {}
+    name = d.get("name") or (_emb_name(it) if group == EMB_GROUP else it.get("vn") or it["name"])
+    # the pro who builds it most (emblems are crafted on purpose, so one player can spam them)
+    tp, tpn = Counter(pk for _, pk, _ in mb).most_common(1)[0]
+    rad = sum(1 for _, _, b in mb for x in b["units"] if x["key"] == uk and any(k != ak and STACK.get(k) == ak for k in x["items"]))
+    pi = db.get("players", {}).get(tp, {})
+    return {"item": it["id"], "itemKey": ak, "name": name, "img": it.get("img"),
+            "desc": d.get("desc", ""), "unit": u["id"], "unitName": u["name"], "cost": u.get("cost"), "radiant": rad, "n": n, "pros": len({pk for _, pk, _ in mb}),
             "top4": t4, "top4wo": t4o, "lift": None if t4o is None else t4 - t4o,
             "top1": round(100 * sum(p == 1 for p in pl) / n), "avg": round(sum(pl) / n, 2),
             "level": round(sum(b.get("level") or 0 for _, _, b in mb) / n, 1), "lpSum": sum(lps) if lps else None,
             "key": key, "title": group_title(key)[0], "compId": int(key[2:]) if key.startswith("c:") else None,
             "keyShare": round(100 * comps[key] / n),
             "friends": [IK[k]["id"] for k, c in friends.most_common(2) if c >= 2],
+            "topPro": shown(tp, pi, people()), "topProRegion": pi.get("region", "").upper(), "topProN": tpn,
             "last": max(m["time"] or 0 for m, _, _ in mb)}
 
 
@@ -843,14 +876,50 @@ def artifact_radar(region=""):
             "lift": rules["art_lift"], "rows": rows}
 
 
-def artifact_pair(item_id, unit_id, region=""):
-    """One radar row (no thresholds) for the reel builder."""
+def emblem_radar(region=""):
+    """🔰 Radar ấn (Nate 2026-12-13): emblem + holder over ALL tracked pros in the newest patch, same test as the
+    artifact radar (>= emb_games boards, >= emb_pros pros, top 4 with vs without it differs by >= emb_lift points).
+    Emblems are crafted on purpose, so each row also names the pro who builds it most."""
+    rules = config()["rules"]
+    db, pairs, per_unit = _art_boards(region, EMB_GROUP)
+    key_of = classifier(rules)
+    rows = []
+    for (ak, uk), mb in pairs.items():
+        if len(mb) < rules["emb_games"] or len({pk for _, pk, _ in mb}) < rules["emb_pros"]:
+            continue
+        r = _art_row(db, ak, uk, mb, per_unit, key_of, EMB_GROUP)
+        if r and r["lift"] is not None and abs(r["lift"]) >= rules["emb_lift"]:
+            rows.append(r)
+    rows.sort(key=lambda r: -r["lift"])
+    return {"patch": patch_label(_latest(db), db), "games": rules["emb_games"], "pros": rules["emb_pros"],
+            "lift": rules["emb_lift"], "rows": rows}
+
+
+def stack_radar(region=""):
+    """🎩 Mũ & Kiếm: every (item, holder) pair with >= stack_games boards and >= stack_pros pros in the newest patch,
+    no lift threshold (the point is spotting cheap holders; the admin filters by unit cost, 1-4 gold by default)."""
+    rules = config()["rules"]
+    db, pairs, per_unit = _art_boards(region, STACK_GROUP)
+    key_of = classifier(rules)
+    rows = []
+    for (ak, uk), mb in pairs.items():
+        if len(mb) < rules["stack_games"] or len({pk for _, pk, _ in mb}) < rules["stack_pros"]:
+            continue
+        r = _art_row(db, ak, uk, mb, per_unit, key_of, STACK_GROUP)
+        if r:
+            rows.append(r)
+    rows.sort(key=lambda r: -r["n"])
+    return {"patch": patch_label(_latest(db), db), "games": rules["stack_games"], "pros": rules["stack_pros"], "rows": rows}
+
+
+def artifact_pair(item_id, unit_id, region="", group=ART_GROUP):
+    """One radar row (no thresholds) for the reel builder; group=EMB_GROUP for the emblem reel."""
     IK = {i["id"]: i["key"] for i in content.data()["items"]}
-    db, pairs, per_unit = _art_boards(region)
+    db, pairs, per_unit = _art_boards(region, group)
     ak = IK.get(str(item_id))
     for (k, uk), mb in pairs.items():
         if k == ak and (unit_of(uk) or {}).get("id") == str(unit_id):
-            r = _art_row(db, k, uk, mb, per_unit, classifier(config()["rules"]))
+            r = _art_row(db, k, uk, mb, per_unit, classifier(config()["rules"]), group)
             if r:
                 r["patch"] = patch_label(_latest(db), db)
             return r
