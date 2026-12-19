@@ -1,0 +1,969 @@
+{
+  "_note": "Người chơi theo dõi + ngưỡng nhãn xu hướng; sửa trong admin > Cài đặt.",
+  "links": [
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/toi%20se%20tro%20lai/2311",
+      "alias": "pinky",
+      "rank": 5,
+      "lp": 1433,
+      "games": 238,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%9D%B5%20%EB%95%A1/KR1",
+      "rank": 18,
+      "lp": 1249,
+      "games": 279,
+      "league": "Challenger"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/YBY1/YBY2",
+      "rank": 39,
+      "lp": 1132,
+      "games": 162,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Stillness1/0910",
+      "rank": 48,
+      "lp": 1070,
+      "games": 327,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%ED%8C%94%EC%B0%A8%EC%84%A0%20%EA%BC%AC%EB%B4%89/KR1",
+      "rank": 56,
+      "lp": 1040,
+      "games": 325,
+      "league": "Challenger"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/VIT%20setsuko/NA2",
+      "rank": 84,
+      "lp": 915,
+      "games": 206,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%20Inusaki/SSC",
+      "rank": 103,
+      "lp": 839,
+      "games": 319,
+      "league": "Challenger"
+    },
+    {
+      "region": "JP",
+      "url": "https://tactics.tools/player/jp/ZETA%20summertimer/1230",
+      "rank": 181,
+      "lp": 688,
+      "games": 110,
+      "league": "Challenger"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/VP%20Mariss/Maris",
+      "rank": 381,
+      "lp": 514,
+      "games": 149,
+      "league": "Challenger"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/title/1951",
+      "rank": 857,
+      "lp": 313,
+      "games": 151,
+      "league": "Grandmaster"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/ACAD%20Dishsoap/NA3"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/Darth%20Nub/NA2"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/mori%20jp1/NA1"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/IronBog/999"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EA%B7%B8%EB%A6%AC%EB%93%9C/12345",
+      "source": "top",
+      "rank": 1,
+      "lp": 1619,
+      "games": 238,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/pna1/3101",
+      "source": "top",
+      "rank": 2,
+      "lp": 1506,
+      "games": 339,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EC%82%BC%20%20%EB%94%94/KR2",
+      "source": "top",
+      "rank": 3,
+      "lp": 1475,
+      "games": 272,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/SSC%20MeoM3o/3636",
+      "source": "top",
+      "rank": 4,
+      "lp": 1459,
+      "games": 310,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/Ssangyeop/1234",
+      "source": "top",
+      "rank": 6,
+      "lp": 1416,
+      "games": 296,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/NAVI%20Jip%20pok/navi",
+      "source": "top",
+      "rank": 7,
+      "lp": 1363,
+      "games": 176,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/CoachTFT%20Huy1/1811",
+      "source": "top",
+      "rank": 8,
+      "lp": 1339,
+      "games": 350,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAS",
+      "url": "https://tactics.tools/player/las/Abyss/TFT",
+      "source": "top",
+      "rank": 9,
+      "lp": 1333,
+      "games": 169,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/Deisik/2304",
+      "source": "top",
+      "rank": 10,
+      "lp": 1314,
+      "games": 298,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAN",
+      "url": "https://tactics.tools/player/lan/LELOUCH45123/UWU",
+      "source": "top",
+      "rank": 11,
+      "lp": 1303,
+      "games": 216,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/TDT%20Piggy/007",
+      "source": "top",
+      "rank": 12,
+      "lp": 1293,
+      "games": 202,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%A9%94%EB%B6%95%EC%9D%B4/tft",
+      "source": "top",
+      "rank": 13,
+      "lp": 1283,
+      "games": 277,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/KlicorneN/4444",
+      "source": "top",
+      "rank": 14,
+      "lp": 1274,
+      "games": 326,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/na1kxhnahp/6677",
+      "source": "top",
+      "rank": 15,
+      "lp": 1257,
+      "games": 444,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/FRB%20TDD111/0111",
+      "source": "top",
+      "rank": 16,
+      "lp": 1255,
+      "games": 367,
+      "league": "Challenger"
+    },
+    {
+      "region": "SEA",
+      "url": "https://tactics.tools/player/sg/Fer/41fer",
+      "source": "top",
+      "rank": 17,
+      "lp": 1254,
+      "games": 245,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EA%B0%95%EC%84%A0%EC%A2%85/KR1",
+      "source": "top",
+      "rank": 19,
+      "lp": 1240,
+      "games": 363,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Dizzyland/zzz",
+      "source": "top",
+      "rank": 20,
+      "lp": 1236,
+      "games": 247,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/SSC%20KnifeLemon/ducvu",
+      "source": "top",
+      "rank": 21,
+      "lp": 1225,
+      "games": 251,
+      "league": "Challenger"
+    },
+    {
+      "region": "SEA",
+      "url": "https://tactics.tools/player/sg/AXM%20Maha/TFT",
+      "source": "top",
+      "rank": 22,
+      "lp": 1204,
+      "games": 224,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%2001LB/SSC",
+      "source": "top",
+      "rank": 23,
+      "lp": 1200,
+      "games": 230,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/k0nda1/ana",
+      "source": "top",
+      "rank": 24,
+      "lp": 1199,
+      "games": 219,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/JURI/2002",
+      "source": "top",
+      "rank": 25,
+      "lp": 1197,
+      "games": 232,
+      "league": "Challenger"
+    },
+    {
+      "region": "SEA",
+      "url": "https://tactics.tools/player/sg/AXM%20Pai/AXM",
+      "source": "top",
+      "rank": 26,
+      "lp": 1192,
+      "games": 156,
+      "league": "Challenger"
+    },
+    {
+      "region": "TW",
+      "url": "https://tactics.tools/player/tw/%E4%BD%9C%20%E6%81%AF/1202",
+      "source": "top",
+      "rank": 27,
+      "lp": 1179,
+      "games": 278,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/kiritopvp67/gap",
+      "source": "top",
+      "rank": 28,
+      "lp": 1176,
+      "games": 210,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/GD%20Royal/1704",
+      "source": "top",
+      "rank": 29,
+      "lp": 1165,
+      "games": 362,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/Ging/dgg",
+      "source": "top",
+      "rank": 30,
+      "lp": 1159,
+      "games": 403,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/M8%20Double/1011",
+      "source": "top",
+      "rank": 31,
+      "lp": 1157,
+      "games": 157,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Y%20TASK%20D2JP/1129",
+      "source": "top",
+      "rank": 32,
+      "lp": 1154,
+      "games": 302,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EA%B5%AC%EB%A6%84%EA%B0%A0%EB%92%A4%EB%A7%91%EC%9D%8C/%EB%A7%91%EC%9D%80%EB%82%A0",
+      "source": "top",
+      "rank": 33,
+      "lp": 1153,
+      "games": 208,
+      "league": "Challenger"
+    },
+    {
+      "region": "TW",
+      "url": "https://tactics.tools/player/tw/%E5%B7%B4%E8%B1%86%E9%BE%8D%E6%83%B3%E5%8E%BB%E5%93%AA%E5%B0%B1%E5%8E%BB%E5%93%AA/1122",
+      "source": "top",
+      "rank": 34,
+      "lp": 1145,
+      "games": 229,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAS",
+      "url": "https://tactics.tools/player/las/Black%20Sheep/TWTV",
+      "source": "top",
+      "rank": 35,
+      "lp": 1141,
+      "games": 232,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%20ISGIN/NPH",
+      "source": "top",
+      "rank": 36,
+      "lp": 1141,
+      "games": 178,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAN",
+      "url": "https://tactics.tools/player/lan/Helx/0666",
+      "source": "top",
+      "rank": 37,
+      "lp": 1136,
+      "games": 190,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/H%C3%A2m1/han1",
+      "source": "top",
+      "rank": 38,
+      "lp": 1133,
+      "games": 270,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Dasno/0602",
+      "source": "top",
+      "rank": 40,
+      "lp": 1122,
+      "games": 364,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Ri%20Le/2406",
+      "source": "top",
+      "rank": 41,
+      "lp": 1093,
+      "games": 339,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/luffy%20final%20boss/missy",
+      "source": "top",
+      "rank": 42,
+      "lp": 1092,
+      "games": 276,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/FEEDLATAO/2508",
+      "source": "top",
+      "rank": 43,
+      "lp": 1090,
+      "games": 349,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EA%B9%80%EC%A4%80%EB%AF%BC/0213",
+      "source": "top",
+      "rank": 44,
+      "lp": 1087,
+      "games": 316,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/A%20Ph%C3%BA/Lugh1",
+      "source": "top",
+      "rank": 45,
+      "lp": 1084,
+      "games": 227,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUNE",
+      "url": "https://tactics.tools/player/eune/Lunatic/kilah",
+      "source": "top",
+      "rank": 46,
+      "lp": 1077,
+      "games": 153,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/OTK%20Bastida/DUMMY",
+      "source": "top",
+      "rank": 47,
+      "lp": 1072,
+      "games": 279,
+      "league": "Challenger"
+    },
+    {
+      "region": "TW",
+      "url": "https://tactics.tools/player/tw/Zx7/0101",
+      "source": "top",
+      "rank": 49,
+      "lp": 1067,
+      "games": 206,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Chunji/ea7",
+      "source": "top",
+      "rank": 50,
+      "lp": 1061,
+      "games": 334,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%ED%81%B4%EB%A0%88%EC%8A%A4%EB%A9%94%EC%9D%B4%ED%8A%B8/KR1",
+      "source": "top",
+      "rank": 51,
+      "lp": 1059,
+      "games": 259,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUNE",
+      "url": "https://tactics.tools/player/eune/SXY%20Bunescu/BUN",
+      "source": "top",
+      "rank": 52,
+      "lp": 1054,
+      "games": 227,
+      "league": "Challenger"
+    },
+    {
+      "region": "JP",
+      "url": "https://tactics.tools/player/jp/kuronagenaihu/IKA",
+      "source": "top",
+      "rank": 53,
+      "lp": 1049,
+      "games": 304,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Twozero%20Onezero/CKTG",
+      "source": "top",
+      "rank": 54,
+      "lp": 1046,
+      "games": 176,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUNE",
+      "url": "https://tactics.tools/player/eune/Qrczakini/EUNE",
+      "source": "top",
+      "rank": 55,
+      "lp": 1045,
+      "games": 278,
+      "league": "Challenger"
+    },
+    {
+      "region": "TW",
+      "url": "https://tactics.tools/player/tw/%E6%A1%83%E5%AD%90%E8%91%9B%E6%A0%BC/5793",
+      "source": "top",
+      "rank": 57,
+      "lp": 1026,
+      "games": 341,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/Nodme/111",
+      "source": "top",
+      "rank": 58,
+      "lp": 1023,
+      "games": 362,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/Zen%C3%B8/3566",
+      "source": "top",
+      "rank": 59,
+      "lp": 1022,
+      "games": 263,
+      "league": "Challenger"
+    },
+    {
+      "region": "OCE",
+      "url": "https://tactics.tools/player/oce/oubo/tft",
+      "source": "top",
+      "rank": 60,
+      "lp": 1019,
+      "games": 182,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Mesut/1802",
+      "source": "top",
+      "rank": 61,
+      "lp": 1016,
+      "games": 270,
+      "league": "Challenger"
+    },
+    {
+      "region": "SEA",
+      "url": "https://tactics.tools/player/sg/Eggy/6142",
+      "source": "top",
+      "rank": 62,
+      "lp": 1002,
+      "games": 266,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EC%9E%91%EC%9D%80%EA%B1%B0%EC%9D%B8/SOOP",
+      "source": "top",
+      "rank": 63,
+      "lp": 1000,
+      "games": 371,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Chosen1/iocok",
+      "source": "top",
+      "rank": 64,
+      "lp": 997,
+      "games": 350,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/Maladjust/1rdie",
+      "source": "top",
+      "rank": 65,
+      "lp": 996,
+      "games": 198,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/Godzilan/273",
+      "source": "top",
+      "rank": 66,
+      "lp": 988,
+      "games": 260,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%B0%9C%20%EB%AA%85/1234",
+      "source": "top",
+      "rank": 67,
+      "lp": 981,
+      "games": 311,
+      "league": "Challenger"
+    },
+    {
+      "region": "SEA",
+      "url": "https://tactics.tools/player/sg/SheeepStick/3214",
+      "source": "top",
+      "rank": 68,
+      "lp": 979,
+      "games": 215,
+      "league": "Challenger"
+    },
+    {
+      "region": "EUW",
+      "url": "https://tactics.tools/player/euw/whyyoumadpro/EUW",
+      "source": "top",
+      "rank": 69,
+      "lp": 969,
+      "games": 166,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/Ie%20ni%20kaere/hsk",
+      "source": "top",
+      "rank": 70,
+      "lp": 968,
+      "games": 238,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EA%B9%80%ED%83%9C%EB%B9%88/0417",
+      "source": "top",
+      "rank": 71,
+      "lp": 967,
+      "games": 276,
+      "league": "Challenger"
+    },
+    {
+      "region": "TR",
+      "url": "https://tactics.tools/player/tr/MFD%20Stopteqh/1806",
+      "source": "top",
+      "rank": 72,
+      "lp": 962,
+      "games": 298,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/jjames/prac",
+      "source": "top",
+      "rank": 73,
+      "lp": 956,
+      "games": 438,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/CFNP%20%C4%90%E1%BA%A7u%20C%C3%A2y/Khang",
+      "source": "top",
+      "rank": 74,
+      "lp": 956,
+      "games": 239,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%82%9C%20%EC%8A%AC%ED%94%8C%EB%95%8C%20%ED%92%80%EC%BA%A0%EC%9D%84%20%EB%8F%8C%EC%95%84/%EB%A7%A4%EC%9D%BC%EB%A7%A4%EC%9D%BC",
+      "source": "top",
+      "rank": 75,
+      "lp": 951,
+      "games": 321,
+      "league": "Challenger"
+    },
+    {
+      "region": "JP",
+      "url": "https://tactics.tools/player/jp/ATRI1013/JP1",
+      "source": "top",
+      "rank": 76,
+      "lp": 943,
+      "games": 269,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%20Akiraz/9999",
+      "source": "top",
+      "rank": 77,
+      "lp": 936,
+      "games": 275,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%20Kharik/1403",
+      "source": "top",
+      "rank": 78,
+      "lp": 935,
+      "games": 279,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/c2w/cktg",
+      "source": "top",
+      "rank": 79,
+      "lp": 933,
+      "games": 219,
+      "league": "Challenger"
+    },
+    {
+      "region": "JP",
+      "url": "https://tactics.tools/player/jp/%E3%81%9F%E3%82%8D%E3%81%86%E3%81%AETFT%E5%A4%A7%E5%AD%A6/%E3%82%86%E3%81%AB%E3%81%B0",
+      "source": "top",
+      "rank": 80,
+      "lp": 928,
+      "games": 247,
+      "league": "Challenger"
+    },
+    {
+      "region": "JP",
+      "url": "https://tactics.tools/player/jp/%E3%83%9E%E3%82%AFD/1910",
+      "source": "top",
+      "rank": 81,
+      "lp": 922,
+      "games": 261,
+      "league": "Challenger"
+    },
+    {
+      "region": "TR",
+      "url": "https://tactics.tools/player/tr/MFD%20AMAT%C3%96R1234/5524",
+      "source": "top",
+      "rank": 82,
+      "lp": 921,
+      "games": 206,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/eusouolucas/1212",
+      "source": "top",
+      "rank": 83,
+      "lp": 915,
+      "games": 197,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%B0%80%20%EC%B1%85/Check",
+      "source": "top",
+      "rank": 85,
+      "lp": 907,
+      "games": 214,
+      "league": "Challenger"
+    },
+    {
+      "region": "NA",
+      "url": "https://tactics.tools/player/na/Bosso/NA2",
+      "source": "top",
+      "rank": 86,
+      "lp": 899,
+      "games": 251,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/vt1nh/1011",
+      "source": "top",
+      "rank": 87,
+      "lp": 893,
+      "games": 181,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAS",
+      "url": "https://tactics.tools/player/las/1vs7fizz/Bad",
+      "source": "top",
+      "rank": 88,
+      "lp": 883,
+      "games": 172,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EB%82%9C%EB%AA%B0%EB%9D%BC/KR1",
+      "source": "top",
+      "rank": 89,
+      "lp": 882,
+      "games": 270,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/%EC%B1%8C%EB%A6%B0%EC%A0%80%20%EB%AC%B8%EB%8B%A8%EC%86%8D/KR1",
+      "source": "top",
+      "rank": 90,
+      "lp": 881,
+      "games": 252,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/PlayDuo%20Starshin/TQC",
+      "source": "top",
+      "rank": 91,
+      "lp": 873,
+      "games": 248,
+      "league": "Challenger"
+    },
+    {
+      "region": "KR",
+      "url": "https://tactics.tools/player/kr/You%20Kn0w%20What/8173",
+      "source": "top",
+      "rank": 92,
+      "lp": 873,
+      "games": 140,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/TGB%20Gnut/EA7",
+      "source": "top",
+      "rank": 93,
+      "lp": 870,
+      "games": 280,
+      "league": "Challenger"
+    },
+    {
+      "region": "TR",
+      "url": "https://tactics.tools/player/tr/KNK%20BOR%C3%87/VARMI",
+      "source": "top",
+      "rank": 94,
+      "lp": 870,
+      "games": 168,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/halloweens/ralo",
+      "source": "top",
+      "rank": 95,
+      "lp": 866,
+      "games": 279,
+      "league": "Challenger"
+    },
+    {
+      "region": "TR",
+      "url": "https://tactics.tools/player/tr/221222/2212",
+      "source": "top",
+      "rank": 96,
+      "lp": 862,
+      "games": 197,
+      "league": "Challenger"
+    },
+    {
+      "region": "BR",
+      "url": "https://tactics.tools/player/br/Saidera%20%C3%89%20ARAM/SeA",
+      "source": "top",
+      "rank": 97,
+      "lp": 855,
+      "games": 262,
+      "league": "Challenger"
+    },
+    {
+      "region": "VN",
+      "url": "https://tactics.tools/player/vn/S%E1%BB%91ng%20V%E1%BB%81%20%C4%90%C3%AAm/1206",
+      "source": "top",
+      "rank": 98,
+      "lp": 854,
+      "games": 365,
+      "league": "Challenger"
+    },
+    {
+      "region": "TW",
+      "url": "https://tactics.tools/player/tw/ding/JTHG",
+      "source": "top",
+      "rank": 99,
+      "lp": 853,
+      "games": 254,
+      "league": "Challenger"
+    },
+    {
+      "region": "LAN",
+      "url": "https://tactics.tools/player/lan/Moriarty/0213",
+      "source": "top",
+      "rank": 100,
+      "lp": 849,
+      "games": 242,
+      "league": "Challenger"
+    }
+  ],
+  "rules": {
+    "match_pct": 60,
+    "spam_pros": 8,
+    "spam_games": 25,
+    "spam_days": 3,
+    "verified_games": 5,
+    "verified_place": 4.0,
+    "offmeta_games": 3,
+    "offmeta_place": 3.5,
+    "radar_games": 10,
+    "radar_top4": 80,
+    "radar_top1": 30,
+    "art_games": 15,
+    "art_pros": 10,
+    "art_lift": 10,
+    "emb_games": 15,
+    "emb_pros": 10,
+    "emb_lift": 10,
+    "stack_games": 10,
+    "stack_pros": 5
+  }
+}
