@@ -2,9 +2,9 @@
 
   python tools/pro_scan.py scan            scan every player once (polite, see below)
   python tools/pro_scan.py trends [days]   print the comp table (default 3 days)
-  python tools/pro_scan.py top             only pull the global top 100 into config/pros.json (1 request)
+  python tools/pro_scan.py top             only pull the global top 200 into config/pros.json (1 request)
 
-Player list = Nate's own links + the global top 100 of tactics.tools/leaderboards (sync_top, run at the start of
+Player list = Nate's own links + the global top 200 (TOP_N; 100 until 2026-12-20) of tactics.tools/leaderboards (sync_top, run at the start of
 every scan: 1 request for the whole top 1000). Players whose leaderboard game count did not change since their
 last scan are skipped without a request.
 
@@ -56,8 +56,8 @@ SLUG_OF_PLATFORM = {"vn2": "vn", "na1": "na", "euw1": "euw", "eun1": "eune", "kr
                     "th2": "th", "ph2": "ph", "me1": "me"}     # leaderboard platform -> tactics.tools/player/<slug>/
 REGION_OF_SLUG = {"sg": "SEA", "th": "SEA", "ph": "SEA"}
 LB_URL = "https://tactics.tools/leaderboards"
-TOP_N = 100
-MAX_LINKS = 200
+TOP_N = 200
+MAX_LINKS = 250
 REGIONS = ["ALL", "BR", "EUNE", "EUW", "JP", "KR", "LAN", "LAS", "ME", "NA", "OCE", "RU", "SEA", "TR", "TW", "VN"]
 DEFAULT_RULES = {"match_pct": 60, "spam_pros": 3, "spam_games": 10, "spam_days": 3, "verified_games": 5,
                  "verified_place": 4.0, "offmeta_games": 3, "offmeta_place": 3.5,
@@ -141,7 +141,7 @@ def save_config(links, rules=None):
     return config()
 
 
-# ------------------------------------------------------------------ top 100 global (tactics.tools/leaderboards)
+# ------------------------------------------------------------------ top 200 global (tactics.tools/leaderboards)
 def _int(v):
     try:
         return int(v)
@@ -163,7 +163,7 @@ def _lb_fields(r):
 
 
 def _noted(r):
-    """Nate touched this row (alias / champion / focus): it stays even after leaving the top 100."""
+    """Nate touched this row (alias / champion / focus): it stays even after leaving the top N."""
     return bool(r.get("alias") or r.get("champ") or r.get("focus"))
 
 
@@ -272,8 +272,12 @@ def unit_index():
 
 
 def unit_of(key):
-    by_key, by_norm = unit_index()
-    return by_key.get(key) or by_norm.get(_norm(key))
+    d = content.data()
+    memo = d.setdefault("_unitof", {})   # lives on the loaded data: a new tft.json starts a fresh memo
+    if key not in memo:
+        by_key, by_norm = unit_index()
+        memo[key] = by_key.get(key) or by_norm.get(_norm(key))
+    return memo[key]
 
 
 # ------------------------------------------------------------------ scanning
@@ -391,7 +395,7 @@ def scan_player(db, p, raw):
 
 
 def scan_all(log=print, should_stop=lambda: False, top=True):
-    if top:     # Nate 2026-12-10: every scan first pulls the global top 100 into the list (1 request)
+    if top:     # Nate 2026-12-10: every scan first pulls the global top N into the list (1 request)
         try:
             s = sync_top()
             log(f"Top {TOP_N} tactics.tools: +{s['added']} người mới, bỏ {s['dropped']} người đã rớt top "
@@ -517,10 +521,19 @@ def group_title(key):
     return ("Off-meta · " + name.upper(), "", u["id"] if u else None)
 
 
+def pset(patch):
+    """patch filter -> set of patch codes or None. One code (int) or several (tuple / list, Nate 2026-12-20: pick
+    19.2 + 19.2a together while the new hotfix has few games)."""
+    if not patch:
+        return None
+    return {int(x) for x in patch} if isinstance(patch, (tuple, list, set, frozenset)) else {int(patch)}
+
+
 def _boards(db, since=None, until=None, region="", player="", patch=None):
+    ps = pset(patch)
     for m in db["matches"].values():
         t = (m.get("time") or 0) / 1000
-        if since and t < since or until and t >= until or patch and m.get("patch") != patch:
+        if since and t < since or until and t >= until or ps and m.get("patch") not in ps:
             continue
         for pk, b in m["boards"].items():
             if region and not pk.startswith(region.lower() + "/") or player and pk != player:
@@ -537,20 +550,24 @@ def _latest(db):
     return v
 
 
+# Game patch -> TFT patch: one game patch = one TFT patch inside a set, so the gap is fixed. Anchor (Nate 2026-12-16):
+# game 16.24 = TFT 19.1 (Set 19 launch). Reading the gap from datatft's meta patch was wrong while datatft lagged
+# (19.2 games were labelled '19.1'). A new set or major: add its anchor here.
+PATCH_ANCHOR = {16: (24, 19, 1)}    # game major: (game minor, TFT major, TFT minor)
+
+
 def patch_label(p, db=None):
-    """tactics.tools patch code -> the TFT name Nate reads on datatft. 16243 = game 16.24 + hotfix 3 -> '19.1c'.
-    The newest game patch in the db is the TFT patch in tft.json meta (minus its letter); an older game patch of the
-    same major is counted back from it (16.23 -> 19.0 would be wrong, so below .1 the game name is kept)."""
+    """tactics.tools patch code -> the TFT name Nate reads on datatft / MetaTFT. 16243 = game 16.24 + hotfix 3 -> '19.1c'.
+    Several codes -> '19.2 + 19.2a' (oldest first)."""
+    if isinstance(p, (tuple, list, set, frozenset)):
+        return " + ".join(patch_label(x, db) for x in sorted(p)) if p else "?"
     if not (isinstance(p, int) and p > 1000):
         return str(p or "?")
     major, minor, fix = p // 1000, p % 1000 // 10, p % 10
     letter = chr(96 + fix) if fix else ""      # 0 = launch, 2 = b, 3 = c
-    tft = re.match(r"(\d+)\.(\d+)", str(((content.data().get("meta") or {}).get("patch")) or ""))
-    L = _latest(db if db is not None else load_db())
-    if tft and isinstance(L, int) and L // 1000 == major:
-        m2 = int(tft.group(2)) - (L % 1000 // 10 - minor)
-        if m2 >= 1:
-            return f"{tft.group(1)}.{m2}{letter}"
+    a = PATCH_ANCHOR.get(major)
+    if a and minor >= a[0]:
+        return f"{a[1]}.{a[2] + minor - a[0]}{letter}"
     return f"{major}.{minor}{letter}"
 
 
@@ -572,11 +589,13 @@ def scope(p, default="3"):
     dates: local days picked on the bar chart (they replace days)."""
     d = str(p.get("days") or default)
     days = "patch" if d == "patch" else float(d)
-    pt = str(p.get("patch") or "")
+    pt = p.get("patch") or ""
+    pt = [str(x) for x in pt] if isinstance(pt, (list, tuple)) else str(pt).split(",")
+    pt = tuple(sorted({int(x) for x in (y.strip() for y in pt) if x.isdigit()}))
     dates = p.get("dates") or []
     if isinstance(dates, str):
         dates = dates.split(",")
-    return days, (int(pt) if pt.isdigit() else None), sorted({x.strip() for x in dates if DATE_RE.match(x.strip())})
+    return days, (pt[0] if len(pt) == 1 else pt or None), sorted({x.strip() for x in dates if DATE_RE.match(x.strip())})
 
 
 def scope_label(p, default="3"):
@@ -635,7 +654,7 @@ def trends(days=3, region="", player="", patch=None, dates=None):
         if m.get("patch"):
             pn[m["patch"]] += 1
     patches = [{"code": pc, "label": patch_label(pc, db), "start": pstart[pc], "n": pn[pc]}
-               for pc in sorted(pstart, reverse=True) if pn[pc] or pc == patch]
+               for pc in sorted(pstart, reverse=True) if pn[pc] or pc in (pset(patch) or ())]
 
     groups = defaultdict(lambda: {"n": 0, "place": 0, "top4": 0, "top1": 0, "pros": set(), "prev": 0, "spamN": 0,
                                   "spamPros": set(), "days": [0] * 14, "split": [[0, 0, 0] for _ in range(14)],
@@ -667,14 +686,14 @@ def trends(days=3, region="", player="", patch=None, dates=None):
             groups[k]["spamN"] += 1
             groups[k]["spamPros"].add(pk)
     total_days, scope_days = [0] * 14, [0] * 14
-    want_patch = patch or (latest_patch if days == "patch" else None)
+    want_patch = pset(patch) or ({latest_patch} if days == "patch" else None)
     for m, pk, b in series_rows:
         i = (datetime.fromtimestamp(m["time"] / 1000) - day0).days
         if 0 <= i < 14:
             total_days[i] += 1
             scope_days[i] += (m["id"], pk) in in_scope
             k = key_of(m, pk, b)
-            if k in groups and (not want_patch or m.get("patch") == want_patch):   # card bars: 14 days of the patch
+            if k in groups and (not want_patch or m.get("patch") in want_patch):   # card bars: 14 days of the patch
                 g, j = groups[k], bucket(b["placement"] or 8)
                 g["days"][i] += 1
                 g["split"][i][j] += 1
@@ -755,13 +774,13 @@ def player_form(ms, pk, last=30):
                       for m in mine[-last:]]}
 
 
-def radar(region=""):
+def radar(region="", patch=None):
     """🎯 Radar spam: (player, comp) pairs in the newest patch with >= radar_games boards and top 4 >= radar_top4 %
     or top 1 >= radar_top1 %. Best LP first. Only the tracked players (same data as the trend cards)."""
     db, rules = load_db(), config()["rules"]
     key_of, players, ppl = classifier(rules), db.get("players", {}), people()
     g = defaultdict(list)
-    for m, pk, b in select(db, "patch", region):
+    for m, pk, b in select(db, "patch", region, patch=patch):
         g[(pk, key_of(m, pk, b))].append((m, b))
     rows = []
     for (pk, key), mb in g.items():
@@ -782,7 +801,7 @@ def radar(region=""):
                      "last": max(m["time"] or 0 for m, _ in mb),
                      "places": [b["placement"] for m, b in sorted(mb, key=lambda x: x[0]["time"] or 0)][-10:]})
     rows.sort(key=lambda r: (-(r["lpSum"] or 0), -r["n"]))
-    return {"patch": patch_label(_latest(db), db), "games": rules["radar_games"], "top4": rules["radar_top4"], "top1": rules["radar_top1"],
+    return {"patch": patch_label(patch or _latest(db), db), "games": rules["radar_games"], "top4": rules["radar_top4"], "top1": rules["radar_top1"],
             "rows": rows}
 
 
@@ -803,14 +822,14 @@ def _emb_name(it):
     return (content.items_vi([it["id"]]) or [it["name"]])[0]
 
 
-def _art_boards(region="", group=ART_GROUP):
+def _art_boards(region="", group=ART_GROUP, patch=None):
     """{(item key, unit key): [(match, pk, board)]} for the newest patch + {unit key: [(placement, has_item)]}
     for the items of one group (Ornn artifacts or emblems)."""
     db = load_db()
     canon = (STACK if group == STACK_GROUP else
              {i["key"]: i["key"] for i in content.data()["items"] if i.get("group") == group})
     pairs, per_unit = defaultdict(list), defaultdict(list)
-    for m, pk, b in select(db, "patch", region):
+    for m, pk, b in select(db, "patch", region, patch=patch):
         for u in b["units"]:
             mine = [canon[k] for k in u["items"] if k in canon]
             per_unit[u["key"]].append((b["placement"] or 8, bool(mine)))
@@ -857,12 +876,12 @@ def _art_row(db, ak, uk, mb, per_unit, key_of, group=ART_GROUP):
             "last": max(m["time"] or 0 for m, _, _ in mb)}
 
 
-def artifact_radar(region=""):
+def artifact_radar(region="", patch=None):
     """💎 Radar tạo tác (Nate 2026-12-12): one pro rarely sees the same Ornn artifact 7+ times in a patch (it is random),
     so the signal is per (artifact, holder) over ALL tracked pros in the newest patch: >= art_games boards, >= art_pros
     different pros, top 4 with the artifact vs the same unit without it differs by >= art_lift points (strong or trap)."""
     rules = config()["rules"]
-    db, pairs, per_unit = _art_boards(region)
+    db, pairs, per_unit = _art_boards(region, ART_GROUP, patch)
     key_of = classifier(rules)
     rows = []
     for (ak, uk), mb in pairs.items():
@@ -872,16 +891,16 @@ def artifact_radar(region=""):
         if r and r["lift"] is not None and abs(r["lift"]) >= rules["art_lift"]:
             rows.append(r)
     rows.sort(key=lambda r: -r["lift"])
-    return {"patch": patch_label(_latest(db), db), "games": rules["art_games"], "pros": rules["art_pros"],
+    return {"patch": patch_label(patch or _latest(db), db), "games": rules["art_games"], "pros": rules["art_pros"],
             "lift": rules["art_lift"], "rows": rows}
 
 
-def emblem_radar(region=""):
+def emblem_radar(region="", patch=None):
     """🔰 Radar ấn (Nate 2026-12-13): emblem + holder over ALL tracked pros in the newest patch, same test as the
     artifact radar (>= emb_games boards, >= emb_pros pros, top 4 with vs without it differs by >= emb_lift points).
     Emblems are crafted on purpose, so each row also names the pro who builds it most."""
     rules = config()["rules"]
-    db, pairs, per_unit = _art_boards(region, EMB_GROUP)
+    db, pairs, per_unit = _art_boards(region, EMB_GROUP, patch)
     key_of = classifier(rules)
     rows = []
     for (ak, uk), mb in pairs.items():
@@ -891,15 +910,15 @@ def emblem_radar(region=""):
         if r and r["lift"] is not None and abs(r["lift"]) >= rules["emb_lift"]:
             rows.append(r)
     rows.sort(key=lambda r: -r["lift"])
-    return {"patch": patch_label(_latest(db), db), "games": rules["emb_games"], "pros": rules["emb_pros"],
+    return {"patch": patch_label(patch or _latest(db), db), "games": rules["emb_games"], "pros": rules["emb_pros"],
             "lift": rules["emb_lift"], "rows": rows}
 
 
-def stack_radar(region=""):
+def stack_radar(region="", patch=None):
     """🎩 Mũ & Kiếm: every (item, holder) pair with >= stack_games boards and >= stack_pros pros in the newest patch,
     no lift threshold (the point is spotting cheap holders; the admin filters by unit cost, 1-4 gold by default)."""
     rules = config()["rules"]
-    db, pairs, per_unit = _art_boards(region, STACK_GROUP)
+    db, pairs, per_unit = _art_boards(region, STACK_GROUP, patch)
     key_of = classifier(rules)
     rows = []
     for (ak, uk), mb in pairs.items():
@@ -909,31 +928,39 @@ def stack_radar(region=""):
         if r:
             rows.append(r)
     rows.sort(key=lambda r: -r["n"])
-    return {"patch": patch_label(_latest(db), db), "games": rules["stack_games"], "pros": rules["stack_pros"], "rows": rows}
+    return {"patch": patch_label(patch or _latest(db), db), "games": rules["stack_games"], "pros": rules["stack_pros"], "rows": rows}
 
 
-def artifact_pair(item_id, unit_id, region="", group=ART_GROUP):
+def artifact_pair(item_id, unit_id, region="", group=ART_GROUP, patch=None):
     """One radar row (no thresholds) for the reel builder; group=EMB_GROUP for the emblem reel."""
     IK = {i["id"]: i["key"] for i in content.data()["items"]}
-    db, pairs, per_unit = _art_boards(region, group)
+    db, pairs, per_unit = _art_boards(region, group, patch)
     ak = IK.get(str(item_id))
     for (k, uk), mb in pairs.items():
         if k == ak and (unit_of(uk) or {}).get("id") == str(unit_id):
             r = _art_row(db, k, uk, mb, per_unit, classifier(config()["rules"]), group)
             if r:
-                r["patch"] = patch_label(_latest(db), db)
+                r["patch"] = patch_label(patch or _latest(db), db)
             return r
     return None
 
 
 def group_matches(key, days=3, region="", player="", patch=None, dates=None):
+    return group_matches_many([key], days, region, player, patch, dates)[key]
+
+
+def group_matches_many(keys, days=3, region="", player="", patch=None, dates=None):
+    """group_matches() for several comp keys in ONE pass over the boards (Nate 2026-12-19: the TOP 100 pool asked
+    group_matches 330 times, each re-reading every board -> 7-11 s per draft). -> {key: {key, title, matches}}"""
     db, rules = load_db(), config()["rules"]
     rows = select(db, days, region, player, patch, dates)
     key_of = classifier(rules)
     players, ppl = db.get("players", {}), people()
-    out = []
+    want = set(keys)
+    out = {k: [] for k in keys}
     for m, pk, b in rows:
-        if key_of(m, pk, b) != key:
+        k = key_of(m, pk, b)
+        if k not in want:
             continue
         pi = players.get(pk, {})
         units = []
@@ -941,14 +968,15 @@ def group_matches(key, days=3, region="", player="", patch=None, dates=None):
             u = unit_of(x["key"])
             units.append({"id": u["id"] if u else None, "name": u["name"] if u else x["key"], "star": x["star"],
                           "items": len(x["items"]), "itemKeys": x["items"]})
-        out.append({"match": m["id"], "time": m["time"], "patch": patch_label(m.get("patch"), db), "player": shown(pk, pi, ppl),
-                    "pk": pk,
-                    "champ": (ppl.get(pk) or {}).get("champ", False),
-                    "region": pi.get("region", "").upper(), "placement": b["placement"], "level": b["level"],
-                    "lpDiff": b.get("lpDiff"), "units": units, "traits": b.get("traits", []),
-                    "url": f"{pi.get('url', '')}/{m['id']}" if pi.get("url") else None})
-    out.sort(key=lambda r: -(r["time"] or 0))
-    return {"key": key, "title": group_title(key)[0], "matches": out}
+        out[k].append({"match": m["id"], "time": m["time"], "patch": patch_label(m.get("patch"), db), "player": shown(pk, pi, ppl),
+                       "pk": pk,
+                       "champ": (ppl.get(pk) or {}).get("champ", False),
+                       "region": pi.get("region", "").upper(), "placement": b["placement"], "level": b["level"],
+                       "lpDiff": b.get("lpDiff"), "units": units, "traits": b.get("traits", []),
+                       "url": f"{pi.get('url', '')}/{m['id']}" if pi.get("url") else None})
+    for k in keys:
+        out[k].sort(key=lambda r: -(r["time"] or 0))
+    return {k: {"key": k, "title": group_title(k)[0], "matches": out[k]} for k in keys}
 
 
 if __name__ == "__main__":
