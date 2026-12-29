@@ -125,6 +125,8 @@ def save_config(links, rules=None):
             row["champ"] = True
         if r.get("focus"):                      # Nate 2026-12-10: players he wants to follow closely
             row["focus"] = True
+        if r.get("fame"):                       # Quý 2026-12-29: famous name (views) -> 📣 Pro nổi tiếng box + reel
+            row["fame"] = True
         row.update(_lb_fields(r))
         out.append(row)
     cur = config()["rules"]
@@ -164,7 +166,7 @@ def _lb_fields(r):
 
 def _noted(r):
     """Nate touched this row (alias / champion / focus): it stays even after leaving the top N."""
-    return bool(r.get("alias") or r.get("champ") or r.get("focus"))
+    return bool(r.get("alias") or r.get("champ") or r.get("focus") or r.get("fame"))
 
 
 def fetch_leaderboard():
@@ -246,7 +248,7 @@ def people():
         p = parse_player(r.get("url"))
         if p:
             out[p["key"]] = {"alias": r.get("alias") or "", "champ": bool(r.get("champ")), "focus": bool(r.get("focus")),
-                             "rank": r.get("rank")}
+                             "fame": bool(r.get("fame")), "rank": r.get("rank")}
     return out
 
 
@@ -803,6 +805,69 @@ def radar(region="", patch=None):
     rows.sort(key=lambda r: (-(r["lpSum"] or 0), -r["n"]))
     return {"patch": patch_label(patch or _latest(db), db), "games": rules["radar_games"], "top4": rules["radar_top4"], "top1": rules["radar_top1"],
             "rows": rows}
+
+
+FAME_MIN = 5
+
+
+def fame_badge(pk):
+    """Title said before a famous name (Quý 2026-12-29): 🏆 CKTG -> 'Nhà vô địch thế giới', the #1 by LP of its
+    server among the scanned players -> 'Top 1 server XX', else ''."""
+    if (people().get(pk) or {}).get("champ"):
+        return "Nhà vô địch thế giới"
+    players = load_db().get("players", {})
+    me = players.get(pk) or {}
+    rg = me.get("region")
+    if rg and me.get("lp") is not None and all((v.get("lp") or 0) <= me["lp"] for v in players.values() if v.get("region") == rg):
+        return f"Top 1 server {rg.upper()}"
+    return ""
+
+
+def fame_radar(region="", days=7, min_games=FAME_MIN):
+    """📣 Pro nổi tiếng (Quý 2026-12-29: famous names get the views): for each player marked 📣 Nổi tiếng or 🏆 CKTG,
+    plus the #1 (by LP) of each server, the comp played most in the last `days` days (>= min_games boards).
+    Honest numbers: rows carry lpSum so the reel wording follows the real result (leo rank / đang thử)."""
+    db, rules = load_db(), config()["rules"]
+    key_of, players, ppl = classifier(rules), db.get("players", {}), people()
+    top1 = {}
+    for pk, pi in players.items():
+        rg = pi.get("region")
+        if rg and (pi.get("lp") or 0) > (players.get(top1.get(rg), {}).get("lp") or -1):
+            top1[rg] = pk
+    top1_of = {pk: rg for rg, pk in top1.items()}
+    picked = {pk for pk, v in ppl.items() if v.get("fame") or v.get("champ")} | set(top1_of)
+    g = defaultdict(list)
+    for m, pk, b in select(db, days, region):
+        if pk in picked:
+            g[pk].append((m, b))
+    rows = []
+    for pk, mb in g.items():
+        by = defaultdict(list)
+        for m, b in mb:
+            by[key_of(m, pk, b)].append((m, b))
+        key, cm = max(by.items(), key=lambda kv: (len(kv[1]), max(m["time"] or 0 for m, _ in kv[1])))
+        n = len(cm)
+        if n < min_games:
+            continue
+        pi, pp = players.get(pk, {}), ppl.get(pk, {})
+        lps = [b["lpDiff"] for _, b in cm if b.get("lpDiff") is not None]
+        badge = ("Nhà vô địch thế giới" if pp.get("champ") else
+                 f"Top 1 server {pi.get('region', '').upper()}" if pk in top1_of else "")
+        rows.append({"pk": pk, "player": shown(pk, pi, ppl), "region": pi.get("region", "").upper(), "url": pi.get("url"),
+                     "league": league_vi(pi.get("league")), "lp": pi.get("lp"), "badge": badge,
+                     "fame": bool(pp.get("fame")), "champ": bool(pp.get("champ")), "top1": pk in top1_of,
+                     "games": len(mb), "key": key, "title": group_title(key)[0],
+                     "compId": int(key[2:]) if key.startswith("c:") else None, "n": n,
+                     "share": round(100 * n / len(mb)),
+                     "top4": round(100 * sum((b["placement"] or 8) <= 4 for _, b in cm) / n),
+                     "avg": round(sum(b["placement"] or 8 for _, b in cm) / n, 2), "lpSum": sum(lps) if lps else None,
+                     "last": max(m["time"] or 0 for m, _ in cm),
+                     "places": [b["placement"] for m, b in sorted(cm, key=lambda x: x[0]["time"] or 0)][-10:]})
+    # famous names first (CKTG, then 📣), then the server #1s; inside a group most games of that comp first
+    rows.sort(key=lambda r: (not r["champ"], not r["fame"], -r["n"]))
+    noshow = sorted(shown(pk, players.get(pk, {}), ppl) for pk in picked if pk not in {r["pk"] for r in rows}
+                    and (ppl.get(pk, {}).get("fame") or ppl.get(pk, {}).get("champ")))
+    return {"days": days, "min": min_games, "rows": rows, "quiet": noshow}
 
 
 ART_GROUP = "Tạo tác (Ornn)"

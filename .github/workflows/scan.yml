@@ -21,9 +21,16 @@ jobs:
           mkdir -p data
           if git fetch -q origin data; then
             git show origin/data:pro_matches.json.gz | gunzip > data/pro_matches.json
+            git show origin/data:radar_sent.json > data/radar_sent.json 2>/dev/null || rm -f data/radar_sent.json
+            git archive origin/data radar 2>/dev/null | tar -x -C data 2>/dev/null || true
           fi
       - name: Scan
         run: python3 run_scan.py
+      # 🚀 Đội đang lên (tools/comp_radar.py): rising comps -> lineup picture (kept 7 days in radar/) -> Zalo
+      - name: Radar (find rising comps, draw pictures)
+        run: |
+          python3 -m pip install -q pillow || true
+          python3 run_radar.py
       - name: Save to the data branch (one commit, overwritten every run)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,3 +42,19 @@ jobs:
           git add -A
           git commit -qm "scan $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+      - name: Send new rising comps to Zalo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZALO_TOKEN: ${{ secrets.ZALO_TOKEN }}
+          ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
+        run: |
+          set +e
+          python3 notify_radar.py
+          rc=$?
+          set -e
+          if [ "$rc" = "3" ]; then
+            cd out
+            git add -A
+            git commit -q --amend -m "scan $(date -u +%Y-%m-%dT%H:%MZ) + radar sent"
+            git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          fi
