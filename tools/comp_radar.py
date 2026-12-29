@@ -45,7 +45,7 @@ QUIET = (23, 7)          # Vietnam hours with no message (23:00-07:00): the 07:2
 # ------------------------------------------------------------------ tables
 def _cat_from(tft, planner):
     return {"season": (tft.get("meta") or {}).get("season") or 19,
-            "units": {u["key"]: {"name": u["name"], "cost": u["cost"], "img": u.get("img") or ""} for u in tft["units"]},
+            "units": {u["key"]: {"id": u["id"], "name": u["name"], "cost": u["cost"], "img": u.get("img") or ""} for u in tft["units"]},
             "items": {i["key"]: i.get("vn") or i["name"] for i in tft["items"]},
             "itemImg": {i["key"]: i.get("img") or "" for i in tft["items"]},
             "codes": planner.get("codes") or {}}
@@ -190,7 +190,7 @@ def analyze(db=None, cat=None, today=None):
         tk = [ck for ck, _ in carries.most_common(2) if ck in bs]
         tk += [u for u in main if u not in tk][:max(0, 3 - len(tk))]
         comps.append({"title": " · ".join(U[u]["name"] for u in tk), "main": main, "board": board,
-                      "boardNames": [U[u]["name"] for u in board], **st, "old": top_old,
+                      "boardNames": [U[u]["name"] for u in board], "boardIds": [U[u].get("id", "") for u in board], **st, "old": top_old,
                       "players": len(players), "topPlayers": [[_player(p), c] for p, c in players.most_common(3)],
                       "days": dict(sorted(byday.items())), "items": items, "variants": variants[:6], "code": code})
     comps.sort(key=lambda z: -z["n"])
