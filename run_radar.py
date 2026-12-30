@@ -46,7 +46,10 @@ def main():
     if (new or snew) and R.quiet_now():
         summary["held"] = f"{len(new)} đội mới, {len(snew)} pro spam, giờ yên lặng: gửi ở lần quét sau 7:00"
         new, snew = [], []
+        sent2 = sent                                   # held = not sent: keep them unmarked for the 7:00 run
     stamp = datetime.now().strftime("%H%M")
+    if len(new) > 3 or len(snew) > 3:                  # only 3 of each are sent: mark only those
+        sent2 = R.pick_spam({"rows": snew[:3]}, R.pick_new({"comps": new[:3]}, sent, today)[1], today)[1]
     for k, c in enumerate(new[:3], 1):
         name = f"{today}-{stamp}-{k}.jpg"
         radar_card.card(c, res["window"], cat, OUT / "radar" / name)
@@ -58,6 +61,20 @@ def main():
         pending.append({"image": f"radar/{name}", "kind": "spam", "player": r["player"],
                         "caption": f"🎯 Pro spam bài lạ: {r['title']} · {r['n']} ván · top 4 {r['top4']}%",
                         "text": R.spam_message(sp, r), "code": r["code"], "main": r["main"], "title": r["title"]})
+    # config/radar_test.json (deploy, Quý asks for a test): {"id", "until": "YYYY-MM-DD"} -> queue the current
+    # Pro spam rows once, even in quiet hours or already sent. Done = a {"kind": "test", "id"} entry in the sent list.
+    test_f = ROOT / "config" / "radar_test.json"
+    tst = json.loads(test_f.read_text(encoding="utf-8")) if test_f.exists() else {}
+    if tst.get("id") and today <= str(tst.get("until") or "") and not any(x.get("kind") == "test" and x.get("id") == tst["id"] for x in sent2):
+        for k, r in enumerate(sp["rows"][:1], 1):
+            name = f"{today}-{stamp}-t{k}.jpg"
+            radar_card.card({**r, **R.spam_card_fields(r, sp["window"])}, sp["window"], cat, OUT / "radar" / name)
+            pending.append({"image": f"radar/{name}", "kind": "spam", "player": r["player"],
+                            "caption": f"[GỬI THỬ] 🎯 Pro spam bài lạ: {r['title']} · {r['n']} ván · top 4 {r['top4']}%",
+                            "text": "[GỬI THỬ] " + R.spam_message(sp, r), "code": r["code"], "main": r["main"], "title": r["title"]})
+        if sp["rows"]:
+            sent2 = sent2 + [{"kind": "test", "id": tst["id"], "main": [], "title": "gửi thử", "at": today}]
+            summary["test"] = tst["id"]
     summary["pending"] = len(pending)
     (OUT / "radar_pending.json").write_text(json.dumps({"today": today, "items": pending, "sentNext": sent2},
                                                        ensure_ascii=False, indent=1), encoding="utf-8")

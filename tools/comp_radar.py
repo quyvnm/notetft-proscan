@@ -373,7 +373,7 @@ def pick_new(res, sent, today):
     """Comps not alerted in the last REALERT_DAYS days (same comp = 60 % of its 4+ cost units in common)."""
     t = datetime.strptime(today, "%Y-%m-%d").date()
     keep = [s for s in sent if (t - datetime.strptime(s["at"], "%Y-%m-%d").date()).days < REALERT_DAYS]
-    new = [c for c in res["comps"] if not any(_same(c["main"], s["main"]) for s in keep if s.get("kind") != "spam")]
+    new = [c for c in res["comps"] if not any(_same(c["main"], s["main"]) for s in keep if s.get("kind") in (None, "comp"))]
     return new, keep + [{"main": c["main"], "title": c["title"], "at": today} for c in new]
 
 
