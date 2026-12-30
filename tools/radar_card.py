@@ -53,11 +53,11 @@ def card(c, w, cat, path):
     H = 250 + row_h * len(rows) + 120
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
-    d.text((60, 44), "ĐỘI ĐANG LÊN · TOP 200", font=_font("Bold", 30), fill=GOLD)
+    d.text((60, 44), c.get("kicker") or "ĐỘI ĐANG LÊN · TOP 200", font=_font("Bold", 30), fill=GOLD)
     d.text((60, 86), c["title"], font=_font("ExtraBold", 54), fill=INK)
-    stat = f"{c['n']} ván / 3 ngày   ·   Top 4 {c['top4']}%   ·   Top 1 {c['top1']}%   ·   Hạng TB {c['avg']:.2f}"
+    stat = c.get("stat") or f"{c['n']} ván / 3 ngày   ·   Top 4 {c['top4']}%   ·   Top 1 {c['top1']}%   ·   Hạng TB {c['avg']:.2f}"
     d.text((60, 166), stat, font=_font("SemiBold", 30), fill=INK)
-    d.text((60, 208), f"Đội cùng tầm: top 4 {c['baseTop4']}%   ·   {c['players']} người chơi", font=_font("Medium", 24), fill=MUTED)
+    d.text((60, 208), c.get("sub") or f"Đội cùng tầm: top 4 {c['baseTop4']}%   ·   {c['players']} người chơi", font=_font("Medium", 24), fill=MUTED)
     y = 270
     for r in rows:
         x = (W - (len(r) * S + (len(r) - 1) * GAP)) // 2

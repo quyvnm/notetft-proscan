@@ -42,7 +42,7 @@ def main():
         print("Chưa có secret ZALO_TOKEN / ZALO_CHAT_ID: không gửi.")
         return 0
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    new_mains = {tuple(it["main"]) for it in q["items"]}
+    new_keys = {R._skey(it) for it in q["items"]}
     ok = []
     for it in q["items"]:
         url = f"https://raw.githubusercontent.com/{repo}/data/{it['image']}"
@@ -54,10 +54,11 @@ def main():
             R.zalo_send(token, chat, it["code"])
         print(f"{it['title']}: ảnh {'ok' if ok_p else 'lỗi'}, chữ {'ok' if ok_t else 'lỗi ' + why_t}")
         if ok_p or ok_t:
-            ok.append({"main": it["main"], "title": it["title"], "at": q["today"]})
+            ok.append({**({"kind": "spam", "player": it["player"]} if it.get("kind") == "spam" else {}),
+                       "main": it["main"], "title": it["title"], "at": q["today"]})
     if ok:
         # sentNext = the pruned old list + every new comp; keep only the new ones that really went out
-        final = [s for s in q["sentNext"] if tuple(s["main"]) not in new_mains] + ok
+        final = [s for s in q["sentNext"] if R._skey(s) not in new_keys] + ok
         (OUT / "radar_sent.json").write_text(json.dumps(final, ensure_ascii=False, indent=1), encoding="utf-8")
         q["items"] = []
         p.write_text(json.dumps(q, ensure_ascii=False, indent=1), encoding="utf-8")

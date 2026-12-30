@@ -48,7 +48,19 @@ def _cat_from(tft, planner):
             "units": {u["key"]: {"id": u["id"], "name": u["name"], "cost": u["cost"], "img": u.get("img") or ""} for u in tft["units"]},
             "items": {i["key"]: i.get("vn") or i["name"] for i in tft["items"]},
             "itemImg": {i["key"]: i.get("img") or "" for i in tft["items"]},
-            "codes": planner.get("codes") or {}}
+            "codes": planner.get("codes") or {},
+            # 🎯 Pro spam bài lạ: the 4+ cost units of every comp on the site (a spam inside one of them is not odd)
+            "metaCores": _meta_cores(tft)}
+
+
+def _meta_cores(tft):
+    cost = {str(u["id"]): (u["key"], u["cost"]) for u in tft["units"]}
+    out = []
+    for c in tft.get("comps") or []:
+        ks = sorted({cost[str(x.get("id"))][0] for x in c.get("board") or [] if cost.get(str(x.get("id")), ("", 0))[1] >= 4})
+        if len(ks) >= 3:
+            out.append(ks)
+    return out
 
 
 def catalog():
@@ -161,16 +173,8 @@ def analyze(db=None, cat=None, today=None):
         st["baseTop4"] = _stats(base)["top4"] if base else None
         if st["baseTop4"] is not None and st["top4"] < st["baseTop4"] - BASE_MARGIN:
             continue
-        freq = collections.Counter(u["key"] for b in boards for u in b["units"])
-        board = [u for u, c in freq.most_common(10) if c >= 0.5 * n and u in U]
-        main = sorted((u for u in board if U[u]["cost"] >= 4), key=lambda u: (-U[u]["cost"], U[u]["name"]))
-        carries = collections.Counter(u["key"] for b in boards for u in b["units"] if len(u["items"]) >= 3 and u["key"] in U)
-        items = []
-        for ck, _ in carries.most_common(2):
-            ic = collections.Counter(i for b in boards for u in b["units"] if u["key"] == ck for i in u["items"]
-                                     if i in cat["items"] and "Emblem" not in i and "Component" not in i)
-            items.append({"unit": U[ck]["name"], "key": ck, "keys": [i for i, _ in ic.most_common(3)],
-                          "items": [cat["items"][i] for i, _ in ic.most_common(3)]})
+        d_ = _describe(boards, cat)
+        board, main, items, carries = d_["board"], d_["main"], d_["items"], d_["_carries"]
         bs = set(board)
         var = collections.defaultdict(list)
         for b in boards:
@@ -182,19 +186,152 @@ def analyze(db=None, cat=None, today=None):
                 var["-" + U[m_]["name"]].append(b)
         variants = sorted(({"change": c, **_stats(v)} for c, v in var.items() if len(v) >= VARIANT_MIN),
                           key=lambda z: (z["top4"] < st["top4"], -z["n"]))   # better-than-the-comp first, bigger samples first
-        codes = [cat["codes"].get(u) for u in board]
-        code = ("02" + "".join(codes) + "000" * max(0, 10 - len(codes)) + f"TFTSet{cat['season']}") if all(codes) else ""
         byday = collections.Counter(str(x[0]) for x in xs)
         top_old = max(oc[c[0]] for c in g["c"][:1])
-        # title: the item carries, then the most expensive unit (Smeech 7 = the 'Exodia' piece)
-        tk = [ck for ck, _ in carries.most_common(2) if ck in bs]
-        tk += [u for u in main if u not in tk][:max(0, 3 - len(tk))]
-        comps.append({"title": " · ".join(U[u]["name"] for u in tk), "main": main, "board": board,
-                      "boardNames": [U[u]["name"] for u in board], "boardIds": [U[u].get("id", "") for u in board], **st, "old": top_old,
+        comps.append({"title": d_["title"], "main": main, "board": board,
+                      "boardNames": d_["boardNames"], "boardIds": d_["boardIds"], **st, "old": top_old,
                       "players": len(players), "topPlayers": [[_player(p), c] for p, c in players.most_common(3)],
-                      "days": dict(sorted(byday.items())), "items": items, "variants": variants[:6], "code": code})
+                      "days": dict(sorted(byday.items())), "items": items, "variants": variants[:6], "code": d_["code"]})
     comps.sort(key=lambda z: -z["n"])
     return {"window": win, "muted": "", "comps": comps, "boards": len(rec)}
+
+
+def _describe(boards, cat):
+    """The comp the boards share: units on half of them (max 10), its 4+ cost units, the item carries, the Team Planner
+    code and a title (the item carries, then the most expensive unit: Smeech 7 = the 'Exodia' piece)."""
+    U, n = cat["units"], len(boards)
+    freq = collections.Counter(u["key"] for b in boards for u in b["units"])
+    board = [u for u, c in freq.most_common(10) if c >= 0.5 * n and u in U]
+    main = sorted((u for u in board if U[u]["cost"] >= 4), key=lambda u: (-U[u]["cost"], U[u]["name"]))
+    carries = collections.Counter(u["key"] for b in boards for u in b["units"] if len(u["items"]) >= 3 and u["key"] in U)
+    items = []
+    for ck, _ in carries.most_common(2):
+        ic = collections.Counter(i for b in boards for u in b["units"] if u["key"] == ck for i in u["items"]
+                                 if i in cat["items"] and "Emblem" not in i and "Component" not in i)
+        items.append({"unit": U[ck]["name"], "key": ck, "keys": [i for i, _ in ic.most_common(3)],
+                      "items": [cat["items"][i] for i, _ in ic.most_common(3)]})
+    codes = [cat["codes"].get(u) for u in board]
+    code = ("02" + "".join(codes) + "000" * max(0, 10 - len(codes)) + f"TFTSet{cat['season']}") if all(codes) else ""
+    bs = set(board)
+    tk = [ck for ck, _ in carries.most_common(2) if ck in bs]
+    tk += [u for u in main if u not in tk][:max(0, 3 - len(tk))]
+    return {"title": " · ".join(U[u]["name"] for u in tk), "board": board, "main": main, "items": items, "code": code,
+            "boardNames": [U[u]["name"] for u in board], "boardIds": [U[u].get("id", "") for u in board], "_carries": carries}
+
+
+# ------------------------------------------------------------------ 🎯 Pro spam bài lạ (Quý 2026-12-30)
+# One high-ranked player spamming an odd comp that wins (TheBeastKid · Smeech · Vi · Yasuo, 43 games / 7 days, top 4 74 %).
+# The rising-comp radar above skips it on purpose (>= MIN_PLAYERS players). Checked 12-22..12-30: only that comp passes
+# (caught on 12-22, a week before it was found by hand); the meta spams (호 두 Graves, ding Yone) fail the 'odd' test.
+SPAM_DAYS = 7
+SPAM_GAMES = 15          # boards of that player with the same 3 units of cost >= 4
+SPAM_SHARE = 0.40        # ... and that much of the player's games
+SPAM_TOP4 = 60
+SPAM_OTHERS = 0.01       # odd = other players have the 3 units on < 1 % of all boards ...
+LEAGUE_VI = {"CHALLENGER": "Thách Đấu", "GRANDMASTER": "Đại Cao Thủ", "MASTER": "Cao Thủ"}
+
+
+def _league(p):
+    lg = str(p.get("league") or "").split()
+    return LEAGUE_VI.get(lg[0].upper(), lg[0].title()) if lg else ""
+
+
+def spam(db=None, cat=None, today=None):
+    """-> {"window", "rows": [...]}: players spamming an odd comp (rules above), every number read from the boards."""
+    db = db or pro_scan.load_db()
+    cat = cat or catalog()
+    U = cat["units"]
+    metas = [frozenset(m) for m in cat.get("metaCores") or []]   # ... and no comp on the site holds all 3
+    rows, first, line = _rows(db)
+    if not rows:
+        return {"window": None, "rows": []}
+    day = lambda s: datetime.strptime(s, "%Y-%m-%d").date()
+    D = day(today) if today else max(day(pro_scan._day(m)) for m, _, _ in rows)
+    r0 = D - timedelta(days=SPAM_DAYS - 1)
+    win = {"from": str(r0), "to": str(D), "patch": pro_scan.patch_label(tuple(line), db), "days": SPAM_DAYS}
+    core = lambda b: frozenset(u["key"] for u in b["units"] if (U.get(u["key"]) or {}).get("cost", 0) >= 4)
+    mine, allc, total = collections.defaultdict(list), collections.Counter(), 0
+    for m, pk, b in rows:
+        d = day(pro_scan._day(m))
+        if not (r0 <= d <= D):
+            continue
+        c = core(b)
+        mine[pk].append((d, b, c))
+        total += 1
+        allc.update(frozenset(s) for s in itertools.combinations(sorted(c), 3))
+    out = []
+    for pk, bs in mine.items():
+        cc = collections.Counter(frozenset(s) for _, _, c in bs for s in itertools.combinations(sorted(c), 3))
+        seen = set()
+        for s, n in cc.most_common():
+            if n < SPAM_GAMES or n < SPAM_SHARE * len(bs):
+                break
+            idx = {i for i, x in enumerate(bs) if s <= x[2]}
+            if len(idx & seen) >= 0.5 * len(idx):        # same boards as a set already looked at (4-unit cores)
+                continue
+            seen |= idx
+            xs = [bs[i] for i in sorted(idx)]
+            st = _stats([x[1] for x in xs])
+            others = allc[s] - n
+            if st["top4"] < SPAM_TOP4 or others >= SPAM_OTHERS * total or any(s <= m for m in metas):
+                continue
+            d_ = _describe([x[1] for x in xs], cat)
+            oth = sum(1 for q, ys in mine.items() if q != pk and any(s <= y[2] for y in ys))
+            P = (db.get("players") or {}).get(pk) or {}
+            name = P.get("name") or pk.partition("/")[2].split("#")[0]
+            byday = collections.Counter(str(x[0]) for x in xs)
+            car = d_.pop("_carries")
+            trio = sorted(s, key=lambda u: (-car[u], -U[u]["cost"], U[u]["name"]))   # title = the 3 units, item carries first
+            out.append({**d_, **st, "kind": "spam", "player": pk, "playerName": name, "region": pk.partition("/")[0].upper(),
+                        "league": _league(P), "lp": P.get("lp"), "games": len(bs), "share": round(100 * n / len(bs)),
+                        "trio": trio, "trioNames": [U[u]["name"] for u in trio],
+                        "others": others, "otherPlayers": oth, "days": dict(sorted(byday.items())),
+                        "title": f"{name} · {' · '.join(U[u]['name'] for u in trio)}"})
+    out.sort(key=lambda z: (-(z["lp"] or 0), -z["n"]))
+    return {"window": win, "rows": out, "boards": total}
+
+
+def spam_rule():
+    return (f"1 người · cùng 3 tướng 4+ vàng ≥{SPAM_GAMES} ván / {SPAM_DAYS} ngày và ≥{round(SPAM_SHARE * 100)}% số ván của họ · "
+            f"top 4 ≥{SPAM_TOP4}% · người khác chơi < {SPAM_OTHERS * 100:g}% số bàn · không trùng đội nào trên web")
+
+
+def spam_message(res, r):
+    w = res["window"]
+    rank = " · ".join(x for x in (r["league"], f"{r['lp']} LP" if r.get("lp") is not None else "") if x)
+    out = [f"🎯 PRO SPAM BÀI LẠ · top 200 · {_dm(w['from'])}–{_dm(w['to'])} (bản {w['patch']})", "",
+           f"{r['playerName']} ({r['region']})" + (f" · {rank}" if rank else ""),
+           f"Bài: {r['title'].split(' · ', 1)[1]}",
+           f"Đội: {', '.join(r['boardNames'])}",
+           f"{r['n']} ván / {w['days']} ngày = {r['share']}% số ván của họ ({r['games']} ván)",
+           f"Top 4 {r['top4']}% · Top 1 {r['top1']}% · hạng TB {r['avg']:.2f}",
+           f"Người khác trong top 200: {r['others']} bàn có {' · '.join(r['trioNames'])} ({r['otherPlayers']} người) · không có trên web"]
+    for it in r["items"]:
+        out.append(f"Đồ {it['unit']}: {', '.join(it['items'])}")
+    if r["code"]:
+        out.append(f"Mã Team Planner: {r['code']}")
+    return "\n".join(out)[:1900]
+
+
+def spam_card_fields(r, w):
+    """Header lines for radar_card.card()."""
+    rank = " · ".join(x for x in (r["league"], f"{r['lp']} LP" if r.get("lp") is not None else "") if x)
+    return {"kicker": "PRO SPAM BÀI LẠ · TOP 200",
+            "stat": f"{r['n']} ván / {w['days']} ngày ({r['share']}% số ván)   ·   Top 4 {r['top4']}%   ·   Top 1 {r['top1']}%",
+            "sub": f"{r['playerName']} ({r['region']})" + (f" · {rank}" if rank else "") + f"   ·   người khác: {r['others']} bàn"}
+
+
+def _skey(s):
+    return (s.get("kind") or "comp", s.get("player") or "", tuple(s["main"]))
+
+
+def pick_spam(res, sent, today):
+    """Rows not alerted in the last REALERT_DAYS days (same player + 60 % of the 4+ cost units in common)."""
+    t = datetime.strptime(today, "%Y-%m-%d").date()
+    keep = [s for s in sent if (t - datetime.strptime(s["at"], "%Y-%m-%d").date()).days < REALERT_DAYS]
+    old = [s for s in keep if s.get("kind") == "spam"]
+    new = [r for r in res["rows"] if not any(s.get("player") == r["player"] and _same(r["main"], s["main"]) for s in old)]
+    return new, keep + [{"kind": "spam", "player": r["player"], "main": r["main"], "title": r["title"], "at": today} for r in new]
 
 
 # ------------------------------------------------------------------ message + de-dup
@@ -236,7 +373,7 @@ def pick_new(res, sent, today):
     """Comps not alerted in the last REALERT_DAYS days (same comp = 60 % of its 4+ cost units in common)."""
     t = datetime.strptime(today, "%Y-%m-%d").date()
     keep = [s for s in sent if (t - datetime.strptime(s["at"], "%Y-%m-%d").date()).days < REALERT_DAYS]
-    new = [c for c in res["comps"] if not any(_same(c["main"], s["main"]) for s in keep)]
+    new = [c for c in res["comps"] if not any(_same(c["main"], s["main"]) for s in keep if s.get("kind") != "spam")]
     return new, keep + [{"main": c["main"], "title": c["title"], "at": today} for c in new]
 
 

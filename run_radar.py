@@ -17,6 +17,7 @@ KEEP_DAYS = 7
 
 def main():
     import comp_radar as R
+    import pro_scan
     import radar_card
     OUT.mkdir(exist_ok=True)
     (OUT / "radar").mkdir(exist_ok=True)
@@ -27,27 +28,41 @@ def main():
             shutil.copy2(f, OUT / "radar" / f.name)
     sent_f = PREV / "radar_sent.json"
     sent = json.loads(sent_f.read_text(encoding="utf-8")) if sent_f.exists() else []
+    # config/radar_seed.json (deploy): comps Quý already knows, marked as sent so the first run does not alert them
+    seed_f = ROOT / "config" / "radar_seed.json"
+    for s in json.loads(seed_f.read_text(encoding="utf-8")) if seed_f.exists() else []:
+        if not any(R._skey(s) == R._skey(x) for x in sent):
+            sent.append(s)
     (OUT / "radar_sent.json").write_text(json.dumps(sent, ensure_ascii=False, indent=1), encoding="utf-8")
     cat = R.catalog()
-    res = R.analyze(cat=cat)
+    db = pro_scan.load_db()
+    res = R.analyze(db=db, cat=cat)
+    sp = R.spam(db=db, cat=cat)                        # 🎯 Pro spam bài lạ (Quý 2026-12-30)
     summary = {"at": datetime.now().isoformat(timespec="seconds"), "window": res["window"], "muted": res["muted"],
-               "comps": res["comps"]}
+               "comps": res["comps"], "spam": sp["rows"]}
     new, sent2 = R.pick_new(res, sent, today) if res["comps"] else ([], sent)
+    snew, sent2 = R.pick_spam(sp, sent2, today) if sp["rows"] else ([], sent2)
     pending = []
-    if new and R.quiet_now():
-        summary["held"] = f"{len(new)} đội mới, giờ yên lặng: gửi ở lần quét sau 7:00"
-        new = []
+    if (new or snew) and R.quiet_now():
+        summary["held"] = f"{len(new)} đội mới, {len(snew)} pro spam, giờ yên lặng: gửi ở lần quét sau 7:00"
+        new, snew = [], []
     stamp = datetime.now().strftime("%H%M")
     for k, c in enumerate(new[:3], 1):
         name = f"{today}-{stamp}-{k}.jpg"
         radar_card.card(c, res["window"], cat, OUT / "radar" / name)
         pending.append({"image": f"radar/{name}", "caption": f"🚀 Đội đang lên: {c['title']} · {c['n']} ván · top 4 {c['top4']}%",
                         "text": R.message(res, [c]), "code": c["code"], "main": c["main"], "title": c["title"]})
+    for k, r in enumerate(snew[:3], 1):
+        name = f"{today}-{stamp}-s{k}.jpg"
+        radar_card.card({**r, **R.spam_card_fields(r, sp["window"])}, sp["window"], cat, OUT / "radar" / name)
+        pending.append({"image": f"radar/{name}", "kind": "spam", "player": r["player"],
+                        "caption": f"🎯 Pro spam bài lạ: {r['title']} · {r['n']} ván · top 4 {r['top4']}%",
+                        "text": R.spam_message(sp, r), "code": r["code"], "main": r["main"], "title": r["title"]})
     summary["pending"] = len(pending)
     (OUT / "radar_pending.json").write_text(json.dumps({"today": today, "items": pending, "sentNext": sent2},
                                                        ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "radar.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Radar: {len(res['comps'])} đội đang lên, {len(pending)} đội mới để gửi. {res['muted']}")
+    print(f"Radar: {len(res['comps'])} đội đang lên, {len(sp['rows'])} pro spam bài lạ, {len(pending)} tin mới để gửi. {res['muted']}")
 
 
 try:
