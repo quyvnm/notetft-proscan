@@ -36,7 +36,7 @@ def main():
     (OUT / "radar_sent.json").write_text(json.dumps(sent, ensure_ascii=False, indent=1), encoding="utf-8")
     cat = R.catalog()
     db = pro_scan.load_db()
-    res = R.analyze(db=db, cat=cat)
+    res = R.analyze_all(db=db, cat=cat)
     sp = R.spam(db=db, cat=cat)                        # 🎯 Pro spam bài lạ (Quý 2026-12-30)
     summary = {"at": datetime.now().isoformat(timespec="seconds"), "window": res["window"], "muted": res["muted"],
                "comps": res["comps"], "spam": sp["rows"]}
@@ -69,10 +69,15 @@ def main():
         for k, r in enumerate(sp["rows"][:1], 1):
             name = f"{today}-{stamp}-t{k}.jpg"
             radar_card.card({**r, **R.spam_card_fields(r, sp["window"])}, sp["window"], cat, OUT / "radar" / name)
-            pending.append({"image": f"radar/{name}", "kind": "spam", "player": r["player"],
+            pending.append({"test": True, "image": f"radar/{name}", "kind": "spam", "player": r["player"],
                             "caption": f"[GỬI THỬ] 🎯 Pro spam bài lạ: {r['title']} · {r['n']} ván · top 4 {r['top4']}%",
                             "text": "[GỬI THỬ] " + R.spam_message(sp, r), "code": r["code"], "main": r["main"], "title": r["title"]})
-        if sp["rows"]:
+        for k, c in enumerate(res["comps"][:1], 1):        # + the first rising comp, if there is one
+            name = f"{today}-{stamp}-tc{k}.jpg"
+            radar_card.card(c, res["window"], cat, OUT / "radar" / name)
+            pending.append({"test": True, "image": f"radar/{name}", "caption": f"[GỬI THỬ] 🚀 Đội đang lên: {c['title']} · {c['n']} ván · top 4 {c['top4']}%",
+                            "text": "[GỬI THỬ] " + R.message(res, [c]), "code": c["code"], "main": c["main"], "title": c["title"]})
+        if sp["rows"] or res["comps"]:
             sent2 = sent2 + [{"kind": "test", "id": tst["id"], "main": [], "title": "gửi thử", "at": today}]
             summary["test"] = tst["id"]
     summary["pending"] = len(pending)

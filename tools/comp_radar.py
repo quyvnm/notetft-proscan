@@ -100,7 +100,27 @@ def _player(pk):
     return f"{name.split('#')[0]} ({reg.upper()})"
 
 
-def analyze(db=None, cat=None, today=None):
+SHRINK = 8               # top 4 judged after adding SHRINK boards at the baseline: 6 lucky games don't pass, 3 bad ones don't sink a real comp
+REROLL_ITEMS = 2         # a 3-star unit of cost <= 3 holding this many items is part of the identity (reroll comps)
+
+
+def _core(b, U, mode="big"):
+    """Identity of a board. big: its units of cost >= 4 (cheap units change from game to game).
+    reroll (Quý 2026-12-31, reroll comps were invisible): its 3-star units of cost <= 3 that hold items. A separate pass:
+    mixing both in one identity split the Exodia boards (12-28 check)."""
+    if mode == "big":
+        return frozenset(u["key"] for u in b["units"] if (U.get(u["key"]) or {}).get("cost", 0) >= 4)
+    return frozenset(u["key"] for u in b["units"] if 0 < (U.get(u["key"]) or {}).get("cost", 0) <= 3
+                     and u.get("star") == 3 and len(u.get("items") or []) >= REROLL_ITEMS)
+
+
+def _soft_top4(xs, base):
+    """Top 4 % of xs pulled toward the baseline (%) by SHRINK boards."""
+    c4 = sum(b["placement"] <= 4 for b in xs)
+    return 100 * (c4 + SHRINK * base / 100) / (len(xs) + SHRINK)
+
+
+def analyze(db=None, cat=None, today=None, mode="big"):
     db = db or pro_scan.load_db()
     cat = cat or catalog()
     U = cat["units"]
@@ -113,7 +133,7 @@ def analyze(db=None, cat=None, today=None):
     win = {"from": str(r0), "to": str(D), "oldFrom": str(o0), "patch": pro_scan.patch_label(tuple(line), db)}
     if (D - day(first)).days < MUTE_DAYS:
         return {"window": win, "muted": f"bản {win['patch']} mới ra {first}: {MUTE_DAYS} ngày đầu cái gì cũng mới", "comps": []}
-    core = lambda b: frozenset(u["key"] for u in b["units"] if (U.get(u["key"]) or {}).get("cost", 0) >= 4)
+    core = lambda b: _core(b, U, mode)
     rec, old = [], []
     for m, pk, b in rows:
         d = day(pro_scan._day(m))
@@ -125,7 +145,7 @@ def analyze(db=None, cat=None, today=None):
         return {"window": win, "muted": f"7 ngày trước chỉ có {len(old)} bàn cờ", "comps": []}
 
     def subs(c):
-        for k in SIZES:
+        for k in ((2, 3) if mode == "reroll" else SIZES):      # reroll comps have 2-3 three-star carries
             if len(c) >= k:
                 yield from (frozenset(x) for x in itertools.combinations(sorted(c), k))
     rc, oc = collections.Counter(), collections.Counter()
@@ -171,9 +191,9 @@ def analyze(db=None, cat=None, today=None):
         base = [x[2] for x in rec if len(x[3]) == k]
         st = _stats(boards)
         st["baseTop4"] = _stats(base)["top4"] if base else None
-        if st["baseTop4"] is not None and st["top4"] < st["baseTop4"] - BASE_MARGIN:
+        if st["baseTop4"] is not None and _soft_top4(boards, st["baseTop4"]) < st["baseTop4"] - BASE_MARGIN:
             continue
-        d_ = _describe(boards, cat)
+        d_ = _describe(boards, cat, reroll=mode == "reroll")
         board, main, items, carries = d_["board"], d_["main"], d_["items"], d_["_carries"]
         bs = set(board)
         var = collections.defaultdict(list)
@@ -196,13 +216,29 @@ def analyze(db=None, cat=None, today=None):
     return {"window": win, "muted": "", "comps": comps, "boards": len(rec)}
 
 
-def _describe(boards, cat):
+def analyze_all(db=None, cat=None, today=None):
+    """analyze() for the 4+ cost identity, then for the reroll identity (3-star carries); a reroll comp that is already
+    one of the first is dropped."""
+    db = db or pro_scan.load_db()
+    cat = cat or catalog()
+    res = analyze(db, cat, today)
+    if res["muted"]:
+        return res
+    for c in analyze(db, cat, today, mode="reroll")["comps"]:
+        if not any(_same(c["main"], x["main"]) for x in res["comps"]):
+            res["comps"].append({**c, "reroll": True})
+    return res
+
+
+def _describe(boards, cat, reroll=False):
     """The comp the boards share: units on half of them (max 10), its 4+ cost units, the item carries, the Team Planner
     code and a title (the item carries, then the most expensive unit: Smeech 7 = the 'Exodia' piece)."""
     U, n = cat["units"], len(boards)
     freq = collections.Counter(u["key"] for b in boards for u in b["units"])
     board = [u for u, c in freq.most_common(10) if c >= 0.5 * n and u in U]
-    main = sorted((u for u in board if U[u]["cost"] >= 4), key=lambda u: (-U[u]["cost"], U[u]["name"]))
+    star3 = collections.Counter(u["key"] for b in boards for u in b["units"]
+                                if u.get("star") == 3 and len(u.get("items") or []) >= REROLL_ITEMS)
+    main = sorted((u for u in board if U[u]["cost"] >= 4 or (reroll and star3[u] >= 0.5 * n)), key=lambda u: (-U[u]["cost"], U[u]["name"]))
     carries = collections.Counter(u["key"] for b in boards for u in b["units"] if len(u["items"]) >= 3 and u["key"] in U)
     items = []
     for ck, _ in carries.most_common(2):
@@ -225,8 +261,8 @@ def _describe(boards, cat):
 # (caught on 12-22, a week before it was found by hand); the meta spams (호 두 Graves, ding Yone) fail the 'odd' test.
 SPAM_DAYS = 7
 SPAM_GAMES = 15          # boards of that player with the same 3 units of cost >= 4
-SPAM_SHARE = 0.40        # ... and that much of the player's games
-SPAM_TOP4 = 60
+SPAM_SHARE = 0.25        # ... and that much of the player's games (0.40 until 12-31: a pro mixing 2 comps was missed)
+SPAM_TOP4 = 58           # soft top 4 (pulled toward 50 % by SHRINK boards)
 SPAM_OTHERS = 0.01       # odd = other players have the 3 units on < 1 % of all boards ...
 LEAGUE_VI = {"CHALLENGER": "Thách Đấu", "GRANDMASTER": "Đại Cao Thủ", "MASTER": "Cao Thủ"}
 
@@ -249,7 +285,7 @@ def spam(db=None, cat=None, today=None):
     D = day(today) if today else max(day(pro_scan._day(m)) for m, _, _ in rows)
     r0 = D - timedelta(days=SPAM_DAYS - 1)
     win = {"from": str(r0), "to": str(D), "patch": pro_scan.patch_label(tuple(line), db), "days": SPAM_DAYS}
-    core = lambda b: frozenset(u["key"] for u in b["units"] if (U.get(u["key"]) or {}).get("cost", 0) >= 4)
+    core = lambda b: _core(b, U)
     mine, allc, total = collections.defaultdict(list), collections.Counter(), 0
     for m, pk, b in rows:
         d = day(pro_scan._day(m))
@@ -259,7 +295,7 @@ def spam(db=None, cat=None, today=None):
         mine[pk].append((d, b, c))
         total += 1
         allc.update(frozenset(s) for s in itertools.combinations(sorted(c), 3))
-    out = []
+    out, used = [], set()
     for pk, bs in mine.items():
         cc = collections.Counter(frozenset(s) for _, _, c in bs for s in itertools.combinations(sorted(c), 3))
         seen = set()
@@ -273,8 +309,9 @@ def spam(db=None, cat=None, today=None):
             xs = [bs[i] for i in sorted(idx)]
             st = _stats([x[1] for x in xs])
             others = allc[s] - n
-            if st["top4"] < SPAM_TOP4 or others >= SPAM_OTHERS * total or any(s <= m for m in metas):
+            if _soft_top4([x[1] for x in xs], 50) < SPAM_TOP4 or others >= SPAM_OTHERS * total or any(s <= m for m in metas):
                 continue
+            used |= {id(x[1]) for x in xs}
             d_ = _describe([x[1] for x in xs], cat)
             oth = sum(1 for q, ys in mine.items() if q != pk and any(s <= y[2] for y in ys))
             P = (db.get("players") or {}).get(pk) or {}
@@ -287,13 +324,60 @@ def spam(db=None, cat=None, today=None):
                         "trio": trio, "trioNames": [U[u]["name"] for u in trio],
                         "others": others, "otherPlayers": oth, "days": dict(sorted(byday.items())),
                         "title": f"{name} · {' · '.join(U[u]['name'] for u in trio)}"})
+    out += _group_spam(db, cat, mine, allc, total, metas, used)
     out.sort(key=lambda z: (-(z["lp"] or 0), -z["n"]))
     return {"window": win, "rows": out, "boards": total}
 
 
+GROUP_MAX = 4            # 2-4 players (each >= GROUP_EACH games, none > GROUP_TOP of the boards) on the same odd trio:
+GROUP_EACH = 3           # too few for the rising-comp radar (>= MIN_PLAYERS), not one player for the spam rule
+GROUP_TOP = 0.7          # (Quý 2026-12-31). Others < SPAM_OTHERS as for one player.
+
+
+def _group_spam(db, cat, mine, allc, total, metas, done):
+    U, P = cat["units"], db.get("players") or {}
+    by = collections.defaultdict(list)
+    for pk, bs in mine.items():
+        for x in bs:
+            for s in itertools.combinations(sorted(x[2]), 3):
+                by[frozenset(s)].append((pk, x))
+    out, seen = [], set()
+    for s, xs in sorted(by.items(), key=lambda z: -len(z[1])):
+        if len(xs) < SPAM_GAMES or any(s <= m for m in metas):
+            continue
+        pl = collections.Counter(p for p, _ in xs)
+        pl = collections.Counter({p: c for p, c in pl.items() if c >= GROUP_EACH})   # 1-2 games = an outsider trying it
+        xs = [z for z in xs if z[0] in pl]
+        n = len(xs)
+        if n < SPAM_GAMES or not 2 <= len(pl) <= GROUP_MAX or max(pl.values()) > GROUP_TOP * n                 or allc[s] - n >= SPAM_OTHERS * total or n < SPAM_SHARE * sum(len(mine[p]) for p in pl):
+            continue                                       # ... and it is >= SPAM_SHARE of the group's games, as for one player
+        ids = {id(x[1]) for _, x in xs}
+        if len(ids & (seen | done)) >= 0.5 * len(ids):       # same boards as a group already kept or a one-player alert
+            continue
+        seen |= ids
+        boards = [x[1] for _, x in xs]
+        if _soft_top4(boards, 50) < SPAM_TOP4:
+            continue
+        d_ = _describe(boards, cat)
+        car = d_.pop("_carries")
+        trio = sorted(s, key=lambda u: (-car[u], -U[u]["cost"], U[u]["name"]))
+        ps = [p for p, _ in pl.most_common()]
+        names = [(P.get(p) or {}).get("name") or p.partition("/")[2].split("#")[0] for p in ps]
+        games = sum(len(mine[p]) for p in ps)
+        out.append({**d_, **_stats(boards), "kind": "spam", "group": True, "player": "+".join(ps), "playerName": ", ".join(names),
+                    "region": "/".join(sorted({p.partition("/")[0].upper() for p in ps})), "league": "",
+                    "lp": None, "games": games, "share": round(100 * n / games),
+                    "trio": trio, "trioNames": [U[u]["name"] for u in trio], "others": allc[s] - n,
+                    "otherPlayers": sum(1 for q, ys in mine.items() if q not in pl and any(s <= y[2] for y in ys)),
+                    "days": dict(sorted(collections.Counter(str(x[0]) for _, x in xs).items())),
+                    "title": f"Nhóm {len(ps)} pro · {' · '.join(U[u]['name'] for u in trio)}"})
+    return out
+
+
 def spam_rule():
     return (f"1 người · cùng 3 tướng 4+ vàng ≥{SPAM_GAMES} ván / {SPAM_DAYS} ngày và ≥{round(SPAM_SHARE * 100)}% số ván của họ · "
-            f"top 4 ≥{SPAM_TOP4}% · người khác chơi < {SPAM_OTHERS * 100:g}% số bàn · không trùng đội nào trên web")
+            f"top 4 ≥{SPAM_TOP4}% (đã kéo về 50% thêm {SHRINK} ván) · người khác chơi < {SPAM_OTHERS * 100:g}% số bàn · "
+            f"không trùng đội nào trên web · hoặc nhóm 2–{GROUP_MAX} pro (mỗi người ≥{GROUP_EACH} ván) cùng spam 1 bài lạ")
 
 
 def spam_message(res, r):
@@ -345,7 +429,7 @@ def message(res, comps=None):
     out = [f"🚀 ĐỘI ĐANG LÊN · top 200 · {_dm(w['from'])}–{_dm(w['to'])} (bản {w['patch']})"]
     for k, c in enumerate(comps[:3], 1):
         days = " · ".join(f"{_dm(d)}: {n}" for d, n in c["days"].items())
-        out += ["", f"{k}) {c['title']}",
+        out += ["", f"{k}) {c['title']}" + (" (reroll 3 sao)" if c.get("reroll") else ""),
                 f"Đội: {', '.join(c['boardNames'])}",
                 f"{c['n']} ván trong 3 ngày ({days}), 7 ngày trước: {c['old']} · {c['players']} người chơi",
                 f"Top 4 {c['top4']}% (đội cùng tầm {c['baseTop4']}%) · Top 1 {c['top1']}% · hạng TB {c['avg']:.2f}",
