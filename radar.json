@@ -1,0 +1,224 @@
+{
+ "at": "2027-01-02T19:31:17",
+ "window": {
+  "from": "2026-12-31",
+  "to": "2027-01-02",
+  "oldFrom": "2026-12-24",
+  "patch": "19.2 + 19.2a"
+ },
+ "muted": "",
+ "comps": [
+  {
+   "title": "Yasuo · Yone · Aphelios",
+   "main": [
+    "DA_Aphelios19",
+    "DA_Garen19",
+    "DA_Leona19",
+    "DA_Yasuo19",
+    "DA_Yone19"
+   ],
+   "board": [
+    "DA_Yasuo19",
+    "DA_Garen19",
+    "DA_Leona19",
+    "DA_Yone19",
+    "DA_Aphelios19",
+    "DA_KSante19",
+    "DA_Viego19",
+    "DA_Kayn19"
+   ],
+   "boardNames": [
+    "Yasuo",
+    "Garen",
+    "Leona",
+    "Yone",
+    "Aphelios",
+    "K'Sante",
+    "Viego",
+    "Kayn"
+   ],
+   "boardIds": [
+    "919157",
+    "919086",
+    "919089",
+    "919777",
+    "919523",
+    "919897",
+    "919234",
+    "919141"
+   ],
+   "n": 15,
+   "top4": 73,
+   "top1": 13,
+   "avg": 3.8,
+   "baseTop4": 75,
+   "old": 9,
+   "players": 13,
+   "topPlayers": [
+    [
+     "ironbog (NA)",
+     2
+    ],
+    [
+     "ssc knifelemon (VN)",
+     2
+    ],
+    [
+     "bosso (NA)",
+     1
+    ]
+   ],
+   "days": {
+    "2026-12-31": 4,
+    "2027-01-01": 7,
+    "2027-01-02": 4
+   },
+   "items": [
+    {
+     "unit": "Yasuo",
+     "key": "DA_Yasuo19",
+     "keys": [
+      "DA_InfinityEdge",
+      "DA_SteraksGage",
+      "DA_EdgeOfNight"
+     ],
+     "items": [
+      "Vô Cực Kiếm",
+      "Móng Vuốt Sterak",
+      "Áo Choàng Bóng Tối"
+     ]
+    },
+    {
+     "unit": "Yone",
+     "key": "DA_Yone19",
+     "keys": [
+      "DA_InfinityEdge",
+      "DA_TitansResolve",
+      "DA_HandOfJustice"
+     ],
+     "items": [
+      "Vô Cực Kiếm",
+      "Quyền Năng Khổng Lồ",
+      "Bàn Tay Công Lý"
+     ]
+    }
+   ],
+   "variants": [
+    {
+     "change": "+Alune",
+     "n": 6,
+     "top4": 83,
+     "top1": 17,
+     "avg": 3.67
+    }
+   ],
+   "code": "0243d40141243e3f141143940e000000TFTSet19"
+  }
+ ],
+ "spam": [
+  {
+   "title": "TheBeastKid · Smeech · Yasuo · Vi",
+   "board": [
+    "DA_Vi19",
+    "DA_Jax19",
+    "DA_Galio19",
+    "DA_Yasuo19",
+    "DA_Ekko19",
+    "DA_Smeech19",
+    "DA_Bard19",
+    "DA_Nunu19",
+    "DA_Kennen19"
+   ],
+   "main": [
+    "DA_Smeech19",
+    "DA_Nunu19",
+    "DA_Vi19",
+    "DA_Yasuo19"
+   ],
+   "items": [
+    {
+     "unit": "Smeech",
+     "key": "DA_Smeech19",
+     "keys": [
+      "DA_TitansResolve",
+      "DA_Bloodthirster",
+      "DA_SteraksGage"
+     ],
+     "items": [
+      "Quyền Năng Khổng Lồ",
+      "Huyết Kiếm",
+      "Móng Vuốt Sterak"
+     ]
+    },
+    {
+     "unit": "Yasuo",
+     "key": "DA_Yasuo19",
+     "keys": [
+      "DA_HandOfJustice",
+      "DA_InfinityEdge",
+      "DA_TitansResolve"
+     ],
+     "items": [
+      "Bàn Tay Công Lý",
+      "Vô Cực Kiếm",
+      "Quyền Năng Khổng Lồ"
+     ]
+    }
+   ],
+   "code": "0243840740043d3fc42a3f441e40f000TFTSet19",
+   "boardNames": [
+    "Vi",
+    "Jax",
+    "Galio",
+    "Yasuo",
+    "Ekko",
+    "Smeech",
+    "Bard",
+    "Nunu & Willump",
+    "Kennen"
+   ],
+   "boardIds": [
+    "919254",
+    "919024",
+    "919003",
+    "919157",
+    "919245",
+    "919958",
+    "919432",
+    "919020",
+    "919085"
+   ],
+   "n": 25,
+   "top4": 68,
+   "top1": 32,
+   "avg": 3.28,
+   "kind": "spam",
+   "player": "eune/thebeastkid#eune",
+   "playerName": "TheBeastKid",
+   "region": "EUNE",
+   "league": "Thách Đấu",
+   "lp": 1024,
+   "games": 30,
+   "share": 83,
+   "trio": [
+    "DA_Smeech19",
+    "DA_Yasuo19",
+    "DA_Vi19"
+   ],
+   "trioNames": [
+    "Smeech",
+    "Yasuo",
+    "Vi"
+   ],
+   "others": 41,
+   "otherPlayers": 26,
+   "days": {
+    "2026-12-27": 7,
+    "2026-12-28": 7,
+    "2026-12-29": 9,
+    "2026-12-30": 2
+   }
+  }
+ ],
+ "pending": 1
+}
